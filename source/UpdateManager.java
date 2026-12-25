@@ -37,7 +37,7 @@ public final class UpdateManager {
     public static final String AUTHOR = "Павлов Роман";
 
     private static final String MANIFEST_URL =
-            "https://raw.githubusercontent.com/s0kkia/MoscowMetroTransit/main/version.json";
+            "https://raw.githubusercontent.com/s0kkia/Transport-Moscow/main/version.json";
     private static final String APK_MIME = "application/vnd.android.package-archive";
     private static final String PREFS = "transit_update";
     private static final String KEY_LAST_CHECK = "last_check";
@@ -111,7 +111,7 @@ public final class UpdateManager {
         HttpURLConnection c = (HttpURLConnection) new URL(urlStr).openConnection();
         c.setConnectTimeout(15000);
         c.setReadTimeout(15000);
-        c.setRequestProperty("User-Agent", "MoscowMetroTransit-Android");
+        c.setRequestProperty("User-Agent", "Transport-Moscow-Android");
         c.setRequestProperty("Cache-Control", "no-cache");
         int code = c.getResponseCode();
         InputStream in = (code >= 200 && code < 300) ? c.getInputStream() : c.getErrorStream();
@@ -179,7 +179,7 @@ public final class UpdateManager {
             }
             DownloadManager dm = (DownloadManager) activity
                     .getSystemService(Context.DOWNLOAD_SERVICE);
-            String fileName = "MoscowMetroTransit-update.apk";
+            String fileName = "Transport-Moscow-update.apk";
             DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
             request.setTitle("Москва Транспорт");
             request.setDescription("Загрузка обновления...");
@@ -209,7 +209,7 @@ public final class UpdateManager {
                 + "ближайшие поезда, поиск станций, построение маршрутов "
                 + "с пересадками и привязка к геоподложке.\n\n"
                 + "Обновления приходят по воздуху с GitHub:\n"
-                + "github.com/s0kkia/MoscowTransit";
+                + "github.com/s0kkia/Transport-Moscow";
         new AlertDialog.Builder(activity)
                 .setTitle("О программе")
                 .setMessage(msg)

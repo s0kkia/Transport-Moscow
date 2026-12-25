@@ -61,7 +61,7 @@
 {
   "versionName": "4.0",
   "versionCode": 40,
-  "url": "https://github.com/s0kkia/MoscowMetroTransit/releases/download/v4.0/MoscowMetroTransit-v4.0.apk",
+  "url": "https://github.com/s0kkia/Transport-Moscow/releases/download/v4.0/Transport-Moscow-v4.0.apk",
   "changelog": "Что нового..."
 }
 ```
@@ -112,4 +112,4 @@
 
 **Павлов Роман** — идея, дизайн и разработка приложения.
 
-© 2026 Павлов Роман · [github.com/s0kkia/MoscowMetroTransit](https://github.com/s0kkia/MoscowMetroTransit)
+© 2026 Павлов Роман · [github.com/s0kkia/Transport-Moscow](https://github.com/s0kkia/Transport-Moscow)

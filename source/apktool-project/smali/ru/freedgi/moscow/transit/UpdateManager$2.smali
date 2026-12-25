@@ -54,7 +54,7 @@
     .line 66
     .line 69
     :try_start_1
-    const-string v0, "https://raw.githubusercontent.com/s0kkia/MoscowMetroTransit/main/version.json"
+    const-string v0, "https://raw.githubusercontent.com/s0kkia/Transport-Moscow/main/version.json"
 
     # invokes: Lru/freedgi/moscow/transit/UpdateManager;->fetchJson(Ljava/lang/String;)Lorg/json/JSONObject;
     invoke-static {v0}, Lru/freedgi/moscow/transit/UpdateManager;->access$000(Ljava/lang/String;)Lorg/json/JSONObject;

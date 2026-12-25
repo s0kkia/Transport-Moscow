@@ -9,4 +9,4 @@
 
 **Проверка:** APK собран, подписан и проверен; интерфейс собранных ассетов прошёл 3 полных прогона по 29 проверок (Playwright).
 
-APK: `MoscowMetroTransit-v4.0.apk`
+APK: `Transport-Moscow-v4.0.apk`

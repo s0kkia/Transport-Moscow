@@ -13,11 +13,11 @@
 
 ```bash
 cd apktool-project
-apktool b --use-aapt2 -o ../MoscowMetroTransit-v4.0-unsigned.apk .
-zipalign -p -f 4 ../MoscowMetroTransit-v4.0-unsigned.apk ../MoscowMetroTransit-v4.0-aligned.apk
+apktool b --use-aapt2 -o ../Transport-Moscow-v4.0-unsigned.apk .
+zipalign -p -f 4 ../Transport-Moscow-v4.0-unsigned.apk ../Transport-Moscow-v4.0-aligned.apk
 apksigner sign --ks /path/to/moscowtransit.keystore --ks-key-alias moscowtransit \
   --ks-pass pass:ПАРОЛЬ --key-pass pass:ПАРОЛЬ \
-  --out ../MoscowMetroTransit-v4.0.apk ../MoscowMetroTransit-v4.0-aligned.apk
+  --out ../Transport-Moscow-v4.0.apk ../Transport-Moscow-v4.0-aligned.apk
 ```
 
 ## Важно
@@ -28,5 +28,5 @@ apksigner sign --ks /path/to/moscowtransit.keystore --ks-key-alias moscowtransit
 
 ## OTA
 
-`UpdateManager` читает `https://raw.githubusercontent.com/s0kkia/MoscowMetroTransit/main/version.json`,
+`UpdateManager` читает `https://raw.githubusercontent.com/s0kkia/Transport-Moscow/main/version.json`,
 сравнивает `versionCode` с установленным, скачивает APK через `DownloadManager` и открывает установщик.
