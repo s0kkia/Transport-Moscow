@@ -1,0 +1,6 @@
+tools/cache/
+__pycache__/
+*.pyc
+*.keystore
+*.jks
+source/apktool-project/build/

@@ -1,0 +1,102 @@
+/* Слой метро: точки станций, схема линий, подписи */
+.mstation-icon{background:none;border:none}
+.mstation-wrap{width:28px;height:28px;display:flex;align-items:center;justify-content:center}
+.mstation-dot{width:22px;height:22px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 0 0 3px rgba(11,18,32,.72),0 3px 10px rgba(0,0,0,.65);box-sizing:border-box}
+.metro-mode .leaflet-tile-pane{display:none}
+#map.metro-mode{background:#070d18}
+.metro-mode .mstation-dot{width:11px;height:11px;border-width:1.5px;box-shadow:0 0 0 2px rgba(11,18,32,.68)}
+.metro-mode.mz-mid .mstation-dot{width:16px;height:16px;border-width:2px}
+.metro-mode.mz-high .mstation-dot{width:20px;height:20px;border-width:2.5px}
+.leaflet-tooltip.mstation-label{display:none !important;background:#0b1220;color:#e6edf7;border:1px solid #334155;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.5);padding:2px 6px;font-size:10.5px;font-weight:600;white-space:nowrap}
+.metro-mode .leaflet-tooltip.mstation-label{display:block !important}
+.metro-mode.mz-low .leaflet-tooltip.mstation-label,.metro-mode.mz-mid .leaflet-tooltip.mstation-label{display:none !important}
+.metro-mode .leaflet-control-zoom a{background:#101a2c;color:#e6edf7;border-color:#26344f}
+.msp{font-size:13px;color:#e6edf7}
+.msp-head{font-weight:800;font-size:15px;margin-bottom:6px}
+.msp-lines{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+.msp-line{display:flex;align-items:center;gap:7px;font-size:12px;color:#c9d5e6}
+.msp-chip{min-width:24px;height:18px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:800;color:#07101f;padding:0 4px}
+.msp-actions{display:flex;gap:8px}
+.msp-btn{flex:1;padding:8px 10px;border-radius:9px;border:none;font-size:12.5px;font-weight:700;cursor:pointer}
+.msp-from{background:#3b82f6;color:#fff}
+.msp-to{background:#f43f5e;color:#fff}
+.msp-pop .leaflet-popup-content-wrapper{background:#101a2c;color:#e6edf7;border:1px solid #26344f;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.65)}
+.msp-pop .leaflet-popup-tip{background:#101a2c;border:1px solid #26344f}
+.msp-pop .leaflet-popup-close-button{color:#94a3b8}
+
+/* Кнопки поверх карты */
+#layerToggle{top:14px;left:70px;width:auto;height:46px;padding:0 12px;gap:6px;font-size:12.5px;font-weight:700;white-space:nowrap}
+#layerToggle.on{background:linear-gradient(135deg,#8b5cf6,#6366f1);color:#fff}
+.routeFab{position:absolute;z-index:1100;left:14px;bottom:76px;height:46px;padding:0 16px;border:none;border-radius:14px;background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff;font-size:14px;font-weight:700;box-shadow:0 6px 20px rgba(37,99,235,.45);display:flex;align-items:center;gap:7px;cursor:pointer;backdrop-filter:blur(6px)}
+.routeFab:active{transform:scale(.96)}
+body.panelOpen .routeFab,body.helpOpen .routeFab,body.routeOpen .routeFab{display:none}
+body.helpOpen #layerToggle{display:none}
+
+/* Панель маршрута */
+#routeSheet{position:fixed;left:50%;bottom:0;transform:translate(-50%,105%);width:min(460px,100%);max-height:76vh;z-index:1180;background:linear-gradient(180deg,#111c30,#0d1523);border:1px solid var(--line);border-bottom:none;border-radius:20px 20px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.6);display:flex;flex-direction:column;visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility .28s}
+body.routeOpen #routeSheet{transform:translate(-50%,0);visibility:visible}
+.rsHandle{width:38px;height:4px;border-radius:3px;background:#334155;margin:8px auto 2px;flex:0 0 auto}
+.rsHead{display:flex;align-items:center;justify-content:space-between;padding:8px 16px 10px;border-bottom:1px solid var(--line);gap:10px;flex:0 0 auto}
+.rsHead h2{font-size:17px;margin:0}
+.rsSub{font-size:11.5px;color:var(--mut);margin-top:2px}
+.rsHeadBtns{display:flex;align-items:center;gap:6px}
+.rsClear{background:transparent;border:1px solid var(--line);color:#cbd5e1;padding:6px 9px;border-radius:9px;font-size:11.5px;font-weight:600;cursor:pointer}
+.rsClear[hidden]{display:none}
+#rsClose{background:none;border:none;color:var(--mut);font-size:22px;line-height:1;padding:0 4px;cursor:pointer}
+.rsBody{padding:12px 14px 18px;overflow-y:auto;flex:1}
+.rsField{display:flex;align-items:center;gap:8px;margin-bottom:9px;position:relative}
+.rsDot{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;flex:0 0 auto;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.rsDot.from{background:#3b82f6}
+.rsDot.to{background:#f43f5e}
+.rsInputWrap{flex:1;position:relative;min-width:0}
+.rsInput{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--txt);font-size:13.5px;outline:none}
+.rsInput:focus{border-color:var(--acc)}
+.rsInput::placeholder{color:#6b7c96}
+.rsMini{width:38px;height:38px;flex:0 0 auto;border-radius:11px;border:1px solid var(--line);background:var(--card2);color:var(--txt);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.rsMini:active{transform:scale(.94)}
+.rsSuggest{position:absolute;left:0;right:0;top:calc(100% + 5px);z-index:40;background:#132038;border:1px solid #2a3a55;border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.6);max-height:230px;overflow-y:auto}
+.rsSuggest[hidden]{display:none}
+.rsSug{padding:9px 11px;border-bottom:1px solid rgba(255,255,255,.06);cursor:pointer;font-size:12.5px;line-height:1.3;display:flex;gap:8px;align-items:flex-start}
+.rsSug:last-child{border-bottom:none}
+.rsSug:active{background:#1b2b47}
+.rsSug .ic{flex:0 0 auto;font-size:13px;margin-top:1px}
+.rsSug .tx{flex:1;min-width:0}
+.rsSug .nm{color:#e6edf7;font-weight:600}
+.rsSug .sub{color:#8b9bb4;font-size:11px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rsSug .tag{font-size:10px;color:#7dd3fc;flex:0 0 auto;margin-top:2px}
+.rsError{margin:2px 0 8px;padding:9px 11px;border-radius:10px;background:rgba(244,63,94,.12);border:1px solid rgba(244,63,94,.4);color:#fda4af;font-size:12.5px;line-height:1.4}
+.rsError[hidden]{display:none}
+.rsGo{width:100%;padding:12px;border:none;border-radius:12px;background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff;font-size:14px;font-weight:700;cursor:pointer;margin-top:2px}
+.rsGo:disabled{opacity:.6;cursor:default}
+.rsGo:active{transform:scale(.99)}
+.rsResult{margin-top:12px}
+.rsResult:empty{display:none}
+.rsSummary{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px;padding:11px 12px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.rsTotal{font-size:24px;font-weight:800;line-height:1;color:#fff}
+.rsTotal small{font-size:12px;font-weight:600;color:var(--mut);margin-left:3px}
+.rsChips{display:flex;gap:6px;flex-wrap:wrap}
+.rsChip{font-size:11px;font-weight:600;color:#cbd5e1;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:4px 8px}
+.rleg{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid rgba(255,255,255,.06)}
+.rleg:first-of-type{border-top:none}
+.rlegIcon{width:34px;height:34px;border-radius:10px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#07101f;background:#64748b;overflow:hidden;line-height:1}
+.rlegIcon.walk{background:#e2e8f0;color:#0f172a;font-size:17px}
+.rlegMain{flex:1;min-width:0}
+.rlegTop{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.rlegTitle{font-size:13.5px;font-weight:700;color:#f1f5f9;line-height:1.3}
+.rlegTime{font-size:12px;font-weight:700;color:#e2e8f0;white-space:nowrap}
+.rlegSub{font-size:11.5px;color:#9fb0c8;line-height:1.35;margin-top:2px}
+.rlegWait{font-size:11px;color:#fbbf24;margin-top:2px}
+.rsNote{font-size:11px;color:var(--mut);line-height:1.45;margin-top:10px}
+
+/* Выбор точки на карте */
+#pickBanner{position:absolute;top:70px;left:14px;right:14px;z-index:1300;display:flex;align-items:center;gap:10px;padding:9px 12px;background:rgba(16,26,44,.96);border:1px solid #3b82f6;border-radius:13px;box-shadow:0 8px 24px rgba(0,0,0,.5);backdrop-filter:blur(8px)}
+#pickBanner[hidden]{display:none}
+#pickText{flex:1;font-size:12.5px;font-weight:600;color:#e6edf7}
+#pickCancel{border:none;border-radius:9px;padding:7px 10px;background:#1e293b;color:#cbd5e1;font-size:12px;font-weight:600;cursor:pointer}
+body.pickMode #nearBar,body.metro-mode #nearBar,body.routeOpen #nearBar{display:none}
+body.pickMode #map{cursor:crosshair}
+.route-pin-wrap{background:none;border:none}
+.route-pin{width:30px;height:30px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;border:2.5px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.6);box-sizing:border-box;margin:4px}
+.route-pin span{transform:rotate(45deg);font-size:12px;font-weight:800;color:#fff;line-height:1}
+.route-pin.a{background:#3b82f6}
+.route-pin.b{background:#f43f5e}

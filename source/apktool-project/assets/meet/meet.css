@@ -1,0 +1,133 @@
+
+:root{--bg:#0b1220;--card:#151f31;--card2:#1b2740;--line:#26344f;--txt:#e6edf7;--mut:#8b9bb4;--acc:#3b82f6;--acc2:#38bdf8;--ok:#22c55e}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b1220;color:var(--txt);overflow:hidden;-webkit-tap-highlight-color:transparent}
+button,input{font-family:inherit}
+  /* ---------- Оверлей «Место встречи!» ---------- */
+  #meetOverlay{position:fixed;inset:0;z-index:1500;background:rgba(3,8,16,.78);backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center;padding:0}
+  #meetOverlay[hidden]{display:none}
+  body.meetOpen{overflow:hidden}
+  body.meetOpen .fbtn{display:none}
+  #meetSheet{width:100%;max-width:460px;max-height:94vh;background:linear-gradient(180deg,#121e34 0%,#0c1424 100%);border:1px solid rgba(96,165,250,.18);border-bottom:none;border-radius:24px 24px 0 0;box-shadow:0 -18px 60px rgba(0,0,0,.65);display:flex;flex-direction:column;overflow:hidden;animation:meetUp .28s cubic-bezier(.2,.8,.2,1)}
+  @keyframes meetUp{from{transform:translateY(30px);opacity:.5}to{transform:translateY(0);opacity:1}}
+  @media (min-width:560px){#meetOverlay{align-items:center;padding:18px}#meetSheet{border-radius:24px;border-bottom:1px solid rgba(96,165,250,.18)}}
+  .meetHead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 16px 13px;border-bottom:1px solid rgba(148,163,184,.14);background:radial-gradient(circle at 12% -20%,rgba(124,58,237,.35),transparent 55%),radial-gradient(circle at 95% 0%,rgba(14,165,233,.22),transparent 45%)}
+  .mhTitleWrap{display:flex;align-items:center;gap:11px;min-width:0}
+  .mhLogo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#7c3aed,#2563eb 55%,#0ea5e9);display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 8px 20px rgba(37,99,235,.35);flex:0 0 auto}
+  .meetHead h2{font-size:18px;margin:0;letter-spacing:.15px}
+  .mhSub{font-size:11.5px;color:#9db0cc;margin-top:2px;line-height:1.3}
+  #meetClose{background:rgba(148,163,184,.1);border:1px solid rgba(148,163,184,.18);color:#cbd5e1;font-size:18px;cursor:pointer;line-height:1;width:34px;height:34px;border-radius:11px;flex:0 0 auto}
+  #meetClose:active{transform:scale(.94)}
+  .meetBody{flex:1;overflow-y:auto;padding:15px 15px 8px;-webkit-overflow-scrolling:touch}
+  .meetStep{background:linear-gradient(160deg,rgba(27,39,64,.92),rgba(19,29,48,.92));border:1px solid rgba(120,150,200,.16);border-radius:18px;padding:13px 12px;margin-bottom:11px;box-shadow:inset 0 1px 0 rgba(255,255,255,.03)}
+  .stepLabel{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:#dbe7f8;margin-bottom:10px;letter-spacing:.1px}
+  .stepNo{width:21px;height:21px;border-radius:8px;background:linear-gradient(135deg,#38bdf8,#6366f1);color:#fff;font-size:11.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(56,189,248,.25);flex:0 0 auto}
+  .stepHint{margin-left:auto;font-size:10.5px;color:#7f93b1;font-weight:500;text-transform:none;letter-spacing:0}
+  .miniLink{border:none;background:rgba(56,189,248,.12);color:#7dd3fc;font-size:10px;font-weight:600;padding:3px 8px;border-radius:999px;cursor:pointer;margin-left:auto}
+  .miniLink:active{transform:scale(.96)}
+  .friendChips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .friendChip{position:relative;padding:10px 6px;border-radius:13px;border:1px solid rgba(120,150,200,.2);background:rgba(11,18,32,.65);color:#cbd8ea;font-size:14px;font-weight:700;cursor:pointer;transition:transform .12s,border-color .15s,background .15s;display:flex;flex-direction:column;align-items:center;gap:2px}
+  .friendChip small{font-size:9.5px;font-weight:500;color:#7f93b1}
+  .friendChip.active{background:linear-gradient(135deg,rgba(56,189,248,.22),rgba(99,102,241,.24));border-color:rgba(96,165,250,.65);color:#fff;box-shadow:0 6px 16px rgba(37,99,235,.18)}
+  .friendChip:active{transform:scale(.96)}
+  .friendField{display:flex;align-items:center;gap:9px;margin-bottom:8px}
+  .friendField:last-child{margin-bottom:0}
+  .frAvatar{width:30px;height:30px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex:0 0 30px;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+  .stationWrap{position:relative;flex:1;min-width:0}
+  .stationInput{width:100%;height:42px;padding:0 34px 0 12px;border-radius:12px;border:1px solid rgba(120,150,200,.24);background:rgba(9,15,27,.85);color:#e8f0fb;font-size:13.5px;outline:none;font-family:inherit}
+  .stationInput::placeholder{color:#64748b}
+  .stationInput:focus{border-color:#38bdf8;box-shadow:0 0 0 3px rgba(56,189,248,.12)}
+  .friendField.invalid .stationInput{border-color:#f87171;box-shadow:0 0 0 3px rgba(248,113,113,.13)}
+  .stationClear{position:absolute;right:6px;top:6px;width:30px;height:30px;border-radius:9px;border:none;background:transparent;color:#7f93b1;font-size:18px;line-height:1;cursor:pointer}
+  .stationClear[hidden]{display:none}
+  .stationClear:active{background:rgba(148,163,184,.12)}
+  .suggest{position:absolute;left:0;right:0;top:46px;z-index:20;background:#111c30;border:1px solid rgba(96,165,250,.32);border-radius:13px;box-shadow:0 16px 36px rgba(0,0,0,.6);max-height:212px;overflow-y:auto;padding:4px}
+  .suggest[hidden]{display:none}
+  .suggestItem{width:100%;display:flex;align-items:center;gap:8px;border:none;background:transparent;color:#e5eefb;padding:9px 8px;border-radius:9px;font-size:12.5px;text-align:left;cursor:pointer;font-family:inherit}
+  .suggestItem.active,.suggestItem:hover{background:rgba(56,189,248,.14)}
+  .suggestItem .sName{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .suggestItem .sLines{display:flex;gap:4px;flex:0 0 auto}
+  .suggestEmpty{padding:9px 8px;font-size:12px;color:#8b9bb4}
+  .ldot{display:inline-block;width:8px;height:8px;border-radius:50%;vertical-align:middle;margin-right:3px;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
+  .meetHint{font-size:10.5px;color:#7f93b1;margin-top:8px;line-height:1.4}
+  .meetError{margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.3);color:#fca5a5;font-size:11.5px;line-height:1.35}
+  .meetActions{display:flex;gap:8px;margin:2px 0 12px}
+  .meetFindBtn{flex:1;padding:14px 12px;border:none;border-radius:15px;background:linear-gradient(135deg,#38bdf8 0%,#3b82f6 45%,#7c3aed 100%);color:#fff;font-size:14.5px;font-weight:800;cursor:pointer;box-shadow:0 10px 26px rgba(37,99,235,.35),inset 0 1px 0 rgba(255,255,255,.25);letter-spacing:.1px;font-family:inherit}
+  .meetFindBtn:active{transform:scale(.985)}
+  .meetResetBtn{padding:0 14px;border-radius:15px;border:1px solid rgba(120,150,200,.22);background:rgba(21,31,49,.8);color:#a8bad4;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit}
+  .meetResetBtn:active{transform:scale(.97)}
+  .meetResult{min-height:0}
+  .resCard{background:linear-gradient(165deg,rgba(22,34,58,.96),rgba(13,22,38,.96));border:1px solid rgba(96,165,250,.22);border-radius:20px;overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,.35)}
+  .resTop{padding:15px 14px 13px;background:radial-gradient(circle at 88% -10%,rgba(236,72,153,.22),transparent 46%),radial-gradient(circle at 8% 110%,rgba(56,189,248,.18),transparent 48%),linear-gradient(160deg,rgba(36,27,107,.55),rgba(14,52,95,.35));border-bottom:1px solid rgba(148,163,184,.12)}
+  .resBadge{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:700;color:#fde68a;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.28);padding:3px 8px;border-radius:999px;margin-bottom:7px}
+  .resStation{font-size:25px;font-weight:800;letter-spacing:-.2px;line-height:1.12;color:#fff;margin-bottom:7px;overflow-wrap:anywhere}
+  .resLineRow{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:5px}
+  .lineChip{display:inline-flex;align-items:center;justify-content:center;min-width:23px;height:23px;padding:0 6px;border-radius:8px;font-size:11.5px;font-weight:800;line-height:1;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 2px 6px rgba(0,0,0,.25);letter-spacing:.2px}
+  .resLineNames{font-size:10.5px;color:#9db0cc;margin-bottom:11px;line-height:1.35}
+  .resMetrics{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+  .resMetric{background:rgba(8,14,26,.45);border:1px solid rgba(148,163,184,.13);border-radius:12px;padding:9px 6px;text-align:center}
+  .resMetric b{display:block;font-size:20px;font-weight:800;color:#fff;line-height:1.15}
+  .resMetric span{display:block;font-size:9.5px;color:#8fa4c2;margin-top:3px;line-height:1.2}
+  .resFriends{padding:6px 12px}
+  .frRow{display:flex;align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid rgba(148,163,184,.11)}
+  .frRow:last-child{border-bottom:none}
+  .frRow .frAvatar{width:28px;height:28px;flex-basis:28px;border-radius:9px;font-size:12.5px}
+  .frMain{flex:1;min-width:0}
+  .frFrom{font-size:13px;font-weight:600;color:#e8f0fb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .frLines{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:4px}
+  .frLines .lineChip{min-width:20px;height:20px;padding:0 5px;font-size:10.5px;border-radius:7px}
+  .lineArrow{font-size:10px;color:#64748b}
+  .onFoot{font-size:10.5px;color:#4ade80;font-weight:600}
+  .frRight{text-align:right;flex:0 0 auto}
+  .frTime b{font-size:17px;font-weight:800;color:#fff;line-height:1}
+  .frTime span{font-size:10px;color:#8fa4c2;margin-left:2px}
+  .frTr{font-size:9.5px;color:#8fa4c2;margin-top:3px;white-space:nowrap}
+  .resWhy{padding:12px 13px 4px;border-top:1px solid rgba(148,163,184,.12);margin-top:3px}
+  .whyTitle,.altTitle{font-size:10.5px;text-transform:uppercase;letter-spacing:.7px;color:#8fa4c2;font-weight:700;margin-bottom:10px}
+  .whyList{display:flex;flex-direction:column;gap:8px;margin-bottom:7px}
+  .whyTop{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:11px;color:#c2d0e4;margin-bottom:4px}
+  .whyTop b{color:#e8f0fb;font-weight:600;white-space:nowrap}
+  .whyBar{height:5px;border-radius:4px;background:rgba(148,163,184,.13);overflow:hidden}
+  .whyBar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#38bdf8,#6366f1 60%,#a855f7);box-shadow:0 0 8px rgba(56,189,248,.35)}
+  .resAltWrap{padding:12px 13px 4px;border-top:1px solid rgba(148,163,184,.12)}
+  .altList{display:flex;flex-direction:column;gap:6px}
+  .altItem{width:100%;display:flex;align-items:center;gap:9px;padding:9px;border-radius:12px;border:1px solid rgba(120,150,200,.16);background:rgba(11,18,32,.5);color:#dbe7f8;text-align:left;cursor:pointer;font-family:inherit}
+  .altItem:active{transform:scale(.99)}
+  .altItem.active{border-color:rgba(96,165,250,.65);background:linear-gradient(135deg,rgba(56,189,248,.14),rgba(99,102,241,.15))}
+  .altRank{width:22px;height:22px;border-radius:8px;background:rgba(148,163,184,.14);color:#a8bad4;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .altItem.active .altRank{background:linear-gradient(135deg,#38bdf8,#6366f1);color:#fff}
+  .altMain{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+  .altMain b{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .altMain small{display:flex;gap:2px}
+  .altTime{font-size:10px;color:#8fa4c2;text-align:right;flex:0 0 auto;white-space:nowrap}
+  .altTime b{font-size:15px;color:#fff;font-weight:800}
+  .altTime small{display:block;font-size:9px;color:#7f93b1;margin-top:2px}
+  .resBtns{display:flex;gap:8px;padding:12px 13px 6px;border-top:1px solid rgba(148,163,184,.12)}
+  .meetMapBtn{flex:1;padding:12px 10px;border:none;border-radius:13px;background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 8px 20px rgba(37,99,235,.3);font-family:inherit}
+  .meetMapBtn:active{transform:scale(.985)}
+  .meetEditBtn{padding:0 13px;border-radius:13px;border:1px solid rgba(120,150,200,.22);background:rgba(21,31,49,.8);color:#c2d0e4;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit}
+  .algoNote{padding:6px 14px 14px;font-size:10px;line-height:1.5;color:#7f93b1}
+  .meetFoot{padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(148,163,184,.12);background:rgba(8,14,26,.55);font-size:10px;color:#7f93b1;text-align:center;line-height:1.4}
+  .meetPin{width:27px;height:27px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;color:#fff;border:2px solid #fff;box-shadow:0 3px 12px rgba(0,0,0,.65);transform:translate(-50%,-50%)}
+  .meetStar{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 30%,#fef08a,#f59e0b 70%);border:3px solid #fff;box-shadow:0 0 0 6px rgba(245,158,11,.28),0 8px 22px rgba(0,0,0,.65);transform:translate(-50%,-50%);font-size:21px;cursor:pointer}
+  .meetPop{font-size:12px;line-height:1.45}
+  .meetPop b{color:#fde68a}
+
+
+/* Standalone full-screen mode */
+#meetOverlay{background:#0b1220;backdrop-filter:none;align-items:stretch;padding:0}
+#meetSheet{width:100%;max-width:none;height:100%;max-height:none;border-radius:0;border:none;box-shadow:none}
+.meetHead{padding-top:calc(16px + env(safe-area-inset-top,0px))}
+.meetFoot{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+.meetBody{-webkit-overflow-scrolling:touch}
+/* Schematic meeting map */
+#mapOverlay{position:fixed;inset:0;z-index:1700;background:#0b1220;display:flex;flex-direction:column}
+#mapOverlay[hidden]{display:none}
+.mapHead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(14px + env(safe-area-inset-top,0px)) 16px 12px;border-bottom:1px solid rgba(148,163,184,.14);background:linear-gradient(180deg,#0f192b,#0b1322)}
+.mapHead h2{font-size:16px;margin:0}
+.mapHead small{display:block;font-size:11px;color:#8fa3c0;margin-top:3px}
+#mapClose{background:rgba(148,163,184,.1);border:1px solid rgba(148,163,184,.18);color:#cbd5e1;font-size:18px;cursor:pointer;line-height:1;width:36px;height:36px;border-radius:11px;flex:0 0 auto}
+#meetMapCanvas{flex:1;width:100%;min-height:0;display:block}
+.mapLegend{display:flex;flex-wrap:wrap;gap:6px 12px;padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(148,163,184,.14);background:#0b1322;font-size:11px;color:#9db0cc}
+.mapLegend span{display:inline-flex;align-items:center;gap:5px}
+.mapLegend i{width:9px;height:9px;border-radius:50%;display:inline-block}

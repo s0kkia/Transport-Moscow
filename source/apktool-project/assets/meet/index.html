@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Место встречи — Метро Москвы</title>
+<link rel="stylesheet" href="meet.css">
+</head>
+<body class="meetOpen">
+<div id="meetOverlay">
+  <div id="meetSheet" role="dialog" aria-modal="true" aria-labelledby="meetTitle">
+    <div class="meetHead">
+      <div class="mhTitleWrap">
+        <div class="mhLogo">🤝</div>
+        <div>
+          <h2 id="meetTitle">Место встречи!</h2>
+          <div class="mhSub">Умный подбор станции метро для вашей компании</div>
+        </div>
+      </div>
+      <button id="meetClose" aria-label="Закрыть">✕</button>
+    </div>
+    <div class="meetBody" id="meetBody">
+      <div class="meetStep">
+        <div class="stepLabel"><span class="stepNo">1</span> Сколько друзей?<span class="stepHint">включая вас</span></div>
+        <div class="friendChips" id="friendChips">
+          <button type="button" class="friendChip" data-n="2">2<small>друга</small></button>
+          <button type="button" class="friendChip" data-n="3">3<small>друга</small></button>
+          <button type="button" class="friendChip" data-n="4">4<small>друга</small></button>
+          <button type="button" class="friendChip" data-n="5">5<small>друзей</small></button>
+        </div>
+      </div>
+      <div class="meetStep">
+        <div class="stepLabel"><span class="stepNo">2</span> Откуда едет каждый<button type="button" class="miniLink" id="meetExampleBtn">пример</button></div>
+        <div id="friendFields"></div>
+        <div class="meetHint">Начните вводить название станции метро и выберите подходящую из подсказок.</div>
+        <div class="meetError" id="meetError" hidden></div>
+      </div>
+      <div class="meetActions">
+        <button type="button" class="meetFindBtn" id="meetFindBtn">✨ Найти место встречи</button>
+        <button type="button" class="meetResetBtn" id="meetResetBtn">Сбросить</button>
+      </div>
+      <div class="meetResult" id="meetResult"></div>
+    </div>
+    <div class="meetFoot">Схема метро Москвы · 16 линий · 239 станций. Алгоритм учитывает время в пути, пересадки, загрузку линий и справедливость для всех.</div>
+  </div>
+</div>
+
+<div id="mapOverlay" hidden>
+  <div class="mapHead">
+    <div>
+      <h2>Место встречи на карте</h2>
+      <small id="mapSubtitle">Схема метро Москвы</small>
+    </div>
+    <button id="mapClose" aria-label="Закрыть карту">✕</button>
+  </div>
+  <canvas id="meetMapCanvas"></canvas>
+  <div class="mapLegend" id="mapLegend"></div>
+</div>
+
+<script src="metro.js"></script>
+<script src="meet-core.js"></script>
+<script src="meet-ui.js"></script>
+</body>
+</html>
