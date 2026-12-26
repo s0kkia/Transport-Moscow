@@ -4,8 +4,9 @@
   var mapRef = null, routeLayer = null, network = null, getStopsFn = null;
   var NOMINATIM_SEARCH = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=ru&countrycodes=ru&viewbox=37.20,55.98,38.00,55.48&q=';
   var NOMINATIM_REVERSE = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=ru&zoom=16&lat=';
+  var FOOT_ROUTE = 'https://routing.openstreetmap.de/routed-foot/route/v1/foot/';
   var state = { from: null, to: null, pickRole: null, building: false, lastRoute: null, open: false, sug: { from: [], to: [] }, local: { from: [], to: [] } };
-  var inputEls = {}, sugEls = {}, timer = {}, sugSeq = { from: 0, to: 0 }, buildSeq = 0, geoCache = new Map();
+  var inputEls = {}, sugEls = {}, timer = {}, sugSeq = { from: 0, to: 0 }, buildSeq = 0, geoCache = new Map(), footCache = new Map();
   var E = {};
 
   function $(id) { return document.getElementById(id); }
@@ -45,14 +46,19 @@
   }
 
   function openSheet() {
-    if (typeof root.closePanel === 'function') root.closePanel();
+    if (state.open) return;
+    var hadPanel = document.body.classList.contains('panelOpen');
+    if (hadPanel && typeof root.closePanel === 'function') root.closePanel({ transition: true });
     document.body.classList.add('routeOpen');
     state.open = true;
+    if (typeof root.overlayHistoryOpened === 'function') root.overlayHistoryOpened('route', hadPanel);
   }
-  function closeSheet() {
+  function closeSheet(fromHistory) {
+    if (!state.open && !document.body.classList.contains('routeOpen')) return;
     document.body.classList.remove('routeOpen');
     state.open = false;
     closeAllSuggest();
+    if (fromHistory !== true && typeof root.overlayHistoryClosed === 'function') root.overlayHistoryClosed('route');
   }
   function setBusy(on, label) {
     E.build.disabled = !!on;
@@ -208,10 +214,15 @@
     }
   }
 
+  function setPoint(role, pt, autoBuild) {
+    if (!pt) return;
+    openSheet();
+    choosePoint(role, pt, autoBuild !== false);
+  }
   function setStationPoint(st, role) {
     if (!st) return;
-    openSheet();
-    choosePoint(role, { lat: Number(st.lat), lon: Number(st.lon), label: 'м. ' + st.name, title: st.name }, true);
+    var label = st.label || ((st.lines && st.lines.length) ? 'м. ' + st.name : st.name);
+    setPoint(role, { lat: Number(st.lat), lon: Number(st.lon), label: label, title: st.name }, true);
   }
 
   function resetAll() {
@@ -317,6 +328,76 @@
       return { lat: Number(r.lat), lon: Number(r.lon), label: title };
     });
   }
+  function footGeometry(a, b) {
+    var a0 = Number(a[0]), a1 = Number(a[1]), b0 = Number(b[0]), b1 = Number(b[1]);
+    var key = [a0.toFixed(6), a1.toFixed(6), b0.toFixed(6), b1.toFixed(6)].join('|');
+    if (footCache.has(key)) return footCache.get(key);
+    var url = FOOT_ROUTE + a1.toFixed(6) + ',' + a0.toFixed(6) + ';' + b1.toFixed(6) + ',' + b0.toFixed(6) +
+      '?overview=full&geometries=geojson&steps=false&alternatives=false';
+    var p = fetchTimeout(url, 5500).then(function (d) {
+      var r = d && d.code === 'Ok' && d.routes && d.routes[0];
+      var raw = r && r.geometry && r.geometry.coordinates;
+      if (!raw || raw.length < 2) throw new Error('no foot geometry');
+      var coords = raw.map(function (c) { return [Number(c[1]), Number(c[0])]; }).filter(function (c) {
+        return isFinite(c[0]) && isFinite(c[1]);
+      });
+      if (coords.length < 2) throw new Error('bad foot geometry');
+      return { coords: coords, distance: Number(r.distance) || 0, duration: Number(r.duration) || 0 };
+    });
+    footCache.set(key, p);
+    p.catch(function () { footCache.delete(key); });
+    if (footCache.size > 100) {
+      var first = footCache.keys().next().value;
+      if (first !== key) footCache.delete(first);
+    }
+    return p;
+  }
+  function samePoint(a, b) {
+    return !!a && !!b && Math.abs(a[0] - b[0]) < 1e-7 && Math.abs(a[1] - b[1]) < 1e-7;
+  }
+  function exactWalkCoords(coords, a, b) {
+    var out = coords.map(function (p) { return [Number(p[0]), Number(p[1])]; });
+    if (!samePoint(out[0], a)) out.unshift([Number(a[0]), Number(a[1])]);
+    if (!samePoint(out[out.length - 1], b)) out.push([Number(b[0]), Number(b[1])]);
+    return out;
+  }
+  function recalcRouteTotals(route) {
+    var total = 0, waitT = 0, rideT = 0, walkT = 0, walkM = 0, transit = 0;
+    (route.legs || []).forEach(function (leg) {
+      total += leg.time || 0;
+      if (leg.kind === 'walk') { walkT += leg.time || 0; walkM += leg.distance || 0; }
+      else { transit++; waitT += leg.waitTime || 0; rideT += leg.rideTime || 0; }
+    });
+    route.minutes = total > 0 ? Math.max(1, Math.round(total)) : 0;
+    route.timeMinutes = total; route.walkMinutes = walkT; route.walkMeters = Math.round(walkM);
+    route.waitMinutes = waitT; route.rideMinutes = rideT; route.transitLegs = transit;
+    route.transfers = transit > 0 ? transit - 1 : 0; route.direct = transit === 0;
+  }
+  function alignWalkLegs(route, seq) {
+    var jobs = [];
+    (route.legs || []).forEach(function (leg) {
+      if (leg.kind !== 'walk' || !leg.coords || leg.coords.length < 2) return;
+      if ((leg.distance || 0) < 3) return;
+      var a = leg.coords[0], b = leg.coords[leg.coords.length - 1];
+      jobs.push(footGeometry(a, b).then(function (res) {
+        if (seq !== buildSeq) return;
+        leg.coords = exactWalkCoords(res.coords, a, b);
+        leg.geometry = 'foot';
+        if (res.distance > 0) leg.distance = res.distance;
+        if (res.duration > 0) {
+          leg.time = res.duration / 60;
+          leg.minutes = leg.time > 0 ? Math.max(1, Math.round(leg.time)) : 0;
+        }
+      }).catch(function () {
+        if (seq !== buildSeq) return;
+        leg.coords = exactWalkCoords([[a[0], a[1]], [b[0], b[1]]], a, b);
+        leg.geometry = 'direct';
+      }));
+    });
+    return Promise.all(jobs).then(function () {
+      if (seq === buildSeq) recalcRouteTotals(route);
+    });
+  }
   function ensureNetwork() {
     if (network) return network;
     if (!root.TransitRouter) throw new Error('модуль маршрутизации не загружен');
@@ -363,6 +444,9 @@
       if (root.MetroLayer && root.MetroLayer.getMode && root.MetroLayer.getMode() === 'metro' && typeof root.setLayerMode === 'function') {
         root.setLayerMode('surface', { skipRestore: true });
       }
+      setBusy(true, 'Прокладываем пешие участки…');
+      await alignWalkLegs(route, seq);
+      if (seq !== buildSeq) return;
       state.lastRoute = route;
       renderRouteResult(route);
       drawRoute(route);
@@ -461,7 +545,7 @@
         '<div class="rlegTime">' + info.time + '</div></div>' +
         '<div class="rlegSub">' + info.sub + '</div>' + wait + '</div></div>';
     }).join('');
-    html += '<div class="rsNote">Расчёт примерный: время зависит от расписания, пробок и интервалов движения. ' +
+    html += '<div class="rsNote">Пешие участки проложены по дорогам и дорожкам. Расчёт примерный: время зависит от расписания, пробок и интервалов движения. ' +
       'Нажмите «Сбросить», чтобы задать новый маршрут.</div>';
     E.result.innerHTML = html;
   }
@@ -472,15 +556,22 @@
     (route.legs || []).forEach(function (leg) {
       var coords = leg.coords || [];
       if (coords.length < 2) return;
+      if (leg.kind === 'walk' && (leg.subtype === 'access' || leg.subtype === 'dest') && (leg.distance || 0) < 3) return;
       var pts = coords.map(function (p) { return [p[0], p[1]]; });
       allPts = allPts.concat(pts);
       if (leg.kind === 'walk') {
-        L.polyline(pts, { color: '#07101f', weight: 7, opacity: 0.8, interactive: false }).addTo(routeLayer);
-        L.polyline(pts, { color: '#e2e8f0', weight: 3, opacity: 0.95, dashArray: '2 7', lineCap: 'round', interactive: false }).addTo(routeLayer);
+        L.polyline(pts, { color: '#07101f', weight: 8, opacity: 0.82, lineJoin: 'round', lineCap: 'round', interactive: false }).addTo(routeLayer);
+        L.polyline(pts, { color: '#e2e8f0', weight: 3.5, opacity: 0.96, dashArray: '2 8', lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(routeLayer);
+      } else if (leg.kind === 'metro') {
+        var mc = safeColor(leg.color);
+        L.polyline(pts, { color: '#07101f', weight: 17, opacity: 0.95, lineJoin: 'round', lineCap: 'round', interactive: false, className: 'route-metro-casing' }).addTo(routeLayer);
+        L.polyline(pts, { color: '#ffffff', weight: 12, opacity: 0.97, lineJoin: 'round', lineCap: 'round', interactive: false, className: 'route-metro-rail' }).addTo(routeLayer);
+        L.polyline(pts, { color: mc, weight: 8, opacity: 1, lineJoin: 'round', lineCap: 'round', interactive: false, className: 'route-metro-core' }).addTo(routeLayer);
+        L.polyline(pts, { color: '#ffffff', weight: 2.4, opacity: 0.95, dashArray: '4 10', lineCap: 'butt', lineJoin: 'round', interactive: false, className: 'route-metro-hatch' }).addTo(routeLayer);
       } else {
         var color = safeColor(leg.color);
-        L.polyline(pts, { color: '#07101f', weight: 10, opacity: 0.85, lineJoin: 'round', interactive: false }).addTo(routeLayer);
-        L.polyline(pts, { color: color, weight: 6, opacity: 1, lineJoin: 'round', lineCap: 'round', interactive: false }).addTo(routeLayer);
+        L.polyline(pts, { color: '#07101f', weight: 11, opacity: 0.88, lineJoin: 'round', lineCap: 'round', interactive: false, className: 'route-surface-casing' }).addTo(routeLayer);
+        L.polyline(pts, { color: color, weight: 7, opacity: 1, lineJoin: 'round', lineCap: 'round', interactive: false, className: 'route-surface-core' }).addTo(routeLayer);
       }
     });
     drawPointMarkers();
@@ -498,7 +589,9 @@
     init: init,
     openSheet: openSheet,
     closeSheet: closeSheet,
+    setPoint: setPoint,
     setStationPoint: setStationPoint,
+    getLastRoute: function () { return state.lastRoute; },
     handleMapClick: handleMapClick,
     startPick: startPick,
     cancelPick: cancelPick,

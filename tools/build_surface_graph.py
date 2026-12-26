@@ -385,7 +385,7 @@ def build_graph(stops, routes_meta, routes_data):
                 poly = decode_polyline(pp.get("encodedPolyline") or "")
                 total_poly_pts += len(poly)
                 if len(poly) >= 2:
-                    simp = simplify_dp(poly, 30.0)
+                    simp = simplify_dp(poly, 12.0)
                     simp = [[round(p[0], 5), round(p[1], 5)] for p in simp]
                     out_poly_pts += len(simp)
                     enc = encode_polyline(simp)

@@ -29,6 +29,12 @@
   }
   function walkMinutes(m) { return m * CONST.WALK_PATH_FACTOR / CONST.WALK_M_PER_MIN; }
   function cellKey(lat, lon) { return Math.floor(lat / CONST.CELL_DEG) + '|' + Math.floor(lon / CONST.CELL_DEG); }
+  function appendCoord(arr, p) {
+    if (!p || !isFinite(p[0]) || !isFinite(p[1])) return;
+    var last = arr[arr.length - 1];
+    if (last && Math.abs(last[0] - p[0]) < 1e-8 && Math.abs(last[1] - p[1]) < 1e-8) return;
+    arr.push([p[0], p[1]]);
+  }
   function normName(s) { return String(s == null ? '' : s).trim().toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' '); }
   function speedForType(t) {
     t = String(t || '').toLowerCase();
@@ -253,30 +259,49 @@
       var p = paths[pathIdx], pts = p && p.g ? decodePolyline(p.g) : [];
       geomCache.set(pathIdx, pts); return pts;
     }
-    function nearestPolyIndex(pts, lat, lon) {
-      var best = 0, bestD = Infinity;
-      for (var k = 0; k < pts.length; k++) {
-        var d = (pts[k][0] - lat) * (pts[k][0] - lat) + (pts[k][1] - lon) * (pts[k][1] - lon);
-        if (d < bestD) { bestD = d; best = k; }
-      }
-      return best;
+    function projectOnSegment(pts, k, lat, lon) {
+      var a = pts[k], b = pts[k + 1], cos = Math.cos(lat * Math.PI / 180);
+      var ax = a[1] * cos, ay = a[0], bx = b[1] * cos, by = b[0], px = lon * cos, py = lat;
+      var dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+      var t = l2 > 1e-18 ? ((px - ax) * dx + (py - ay) * dy) / l2 : 0;
+      if (t < 0) t = 0; else if (t > 1) t = 1;
+      var qx = ax + dx * t, qy = ay + dy * t;
+      return { seg: k, t: t, d: (px - qx) * (px - qx) + (py - qy) * (py - qy),
+        lat: a[0] + (b[0] - a[0]) * t, lon: a[1] + (b[1] - a[1]) * t };
     }
-    function pathStopPoly(pathIdx) {
+    function pathStopPositions(pathIdx) {
       if (stopPolyCache.has(pathIdx)) return stopPolyCache.get(pathIdx);
-      var pts = pathGeom(pathIdx), seq = (paths[pathIdx] && paths[pathIdx].s) || [], arr = [];
-      for (var k = 0; k < seq.length && pts.length; k++) {
-        var si = seq[k]; arr.push(nearestPolyIndex(pts, sLat[si], sLon[si]));
+      var pts = pathGeom(pathIdx), seq = (paths[pathIdx] && paths[pathIdx].s) || [], arr = [], minSeg = 0;
+      if (pts.length < 2) { stopPolyCache.set(pathIdx, arr); return arr; }
+      for (var k = 0; k < seq.length; k++) {
+        var si = seq[k], lat = sLat[si], lon = sLon[si], best = null;
+        for (var j = minSeg; j < pts.length - 1; j++) {
+          var proj = projectOnSegment(pts, j, lat, lon);
+          if (!best || proj.d < best.d - 1e-18) best = proj;
+        }
+        if (!best) best = { seg: pts.length - 2, t: 1, d: 0, lat: lat, lon: lon };
+        arr.push(best);
+        minSeg = best.seg;
       }
       stopPolyCache.set(pathIdx, arr); return arr;
     }
     function slicePathCoords(pathIdx, posA, posB) {
-      var pts = pathGeom(pathIdx), out = [], a = null, b = null;
-      if (pts.length) { var pp = pathStopPoly(pathIdx); a = pp[posA]; b = pp[posB]; }
-      if (a != null && b != null) {
-        var step = a <= b ? 1 : -1;
-        for (var k = a; ; k += step) { out.push(pts[k]); if (k === b) break; }
+      var pts = pathGeom(pathIdx), out = [];
+      if (pts.length >= 2 && posA != null && posB != null) {
+        var pp = pathStopPositions(pathIdx), a = pp[posA], b = pp[posB];
+        if (a && b) {
+          appendCoord(out, [a.lat, a.lon]);
+          var fwd = a.seg < b.seg || (a.seg === b.seg && a.t <= b.t);
+          if (fwd) {
+            for (var k = a.seg + 1; k <= b.seg; k++) appendCoord(out, pts[k]);
+          } else {
+            for (var r = a.seg; r >= b.seg + 1; r--) appendCoord(out, pts[r]);
+          }
+          appendCoord(out, [b.lat, b.lon]);
+          return out;
+        }
       }
-      if (!out.length && posA != null && posB != null) {
+      if (posA != null && posB != null) {
         var seq = (paths[pathIdx] && paths[pathIdx].s) || [], ia = seq[posA], ib = seq[posB];
         if (ia != null && ib != null) out = [[sLat[ia], sLon[ia]], [sLat[ib], sLon[ib]]];
       }
@@ -453,16 +478,15 @@
         continue;
       }
       if (leg.kind === 'surface') {
-        var route = net.routes[leg.routeIdx] || {}, stopIdx = [], coords = [], k, q, ed, seg, pt, lastPt;
+        var route = net.routes[leg.routeIdx] || {}, stopIdx = [], coords = [], k, q, ed, seg, pt;
         for (k = 0; k < leg.edges.length; k++) {
           ed = leg.edges[k];
           if (!stopIdx.length || stopIdx[stopIdx.length - 1] !== ed.fromStop) stopIdx.push(ed.fromStop);
           if (stopIdx[stopIdx.length - 1] !== ed.toStop) stopIdx.push(ed.toStop);
+          appendCoord(coords, [net.sLat[ed.fromStop], net.sLon[ed.fromStop]]);
           seg = net.slicePathCoords(ed.pathIdx, ed.posA, ed.posB) || [];
-          for (q = 0; q < seg.length; q++) {
-            pt = seg[q]; lastPt = coords[coords.length - 1];
-            if (!lastPt || Math.abs(lastPt[0] - pt[0]) > 1e-9 || Math.abs(lastPt[1] - pt[1]) > 1e-9) coords.push([pt[0], pt[1]]);
-          }
+          for (q = 0; q < seg.length; q++) appendCoord(coords, seg[q]);
+          appendCoord(coords, [net.sLat[ed.toStop], net.sLon[ed.toStop]]);
         }
         if (!coords.length) for (k = 0; k < stopIdx.length; k++) coords.push([net.sLat[stopIdx[k]], net.sLon[stopIdx[k]]]);
         leg.route = { id: route.id, n: route.n, t: route.t, c: route.c, nm: route.nm };

@@ -1,4 +1,4 @@
-# Сборка Москва Транспорт и Метро 4.0
+# Сборка Москва Транспорт и Метро 4.1
 
 Приложение — WebView-оболочка: интерфейс лежит в `apktool-project/assets`, нативная часть — в
 `apktool-project/smali` (включая `UpdateManager` для OTA-обновлений).
@@ -13,11 +13,11 @@
 
 ```bash
 cd apktool-project
-apktool b --use-aapt2 -o ../Transport-Moscow-v4.0-unsigned.apk .
-zipalign -p -f 4 ../Transport-Moscow-v4.0-unsigned.apk ../Transport-Moscow-v4.0-aligned.apk
+apktool b --use-aapt2 -o ../Transport-Moscow-v4.1-unsigned.apk .
+zipalign -p -f 4 ../Transport-Moscow-v4.1-unsigned.apk ../Transport-Moscow-v4.1-aligned.apk
 apksigner sign --ks /path/to/moscowtransit.keystore --ks-key-alias moscowtransit \
   --ks-pass pass:ПАРОЛЬ --key-pass pass:ПАРОЛЬ \
-  --out ../Transport-Moscow-v4.0.apk ../Transport-Moscow-v4.0-aligned.apk
+  --out ../Transport-Moscow-v4.1.apk ../Transport-Moscow-v4.1-aligned.apk
 ```
 
 ## Важно

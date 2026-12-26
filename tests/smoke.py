@@ -32,7 +32,7 @@ async def run(base_url, shot_dir=None):
         ok('data-surface', data['surfaceRoutes'] == 923, str(data))
         ok('data-metro', data['metroStations'] == 239, str(data))
         ok('modules', data['router'] == 'object' and data['routeUI'] == 'object', str(data))
-        ok('app-version', data['version'] == '4.0', str(data))
+        ok('app-version', data['version'] == '4.1', str(data))
         ok('station-dots', await page.locator('.mstation-dot').count() == 239)
         ok('surface-mode-initial', 'metro-mode' not in (await page.locator('#map').get_attribute('class')))
         ok('nearbar-visible-initial', await page.locator('#nearBar').is_visible())
@@ -63,11 +63,32 @@ async def run(base_url, shot_dir=None):
         to_count = await page.locator('#rsToSuggest .rsSug').count()
         ok('to-suggestions', to_count >= 1, str(to_count))
         await page.locator('#rsToSuggest .rsSug').first.click()
-        await page.wait_for_timeout(1400)
+        await page.wait_for_selector('#rsResult .rleg', timeout=20000)
+        await page.wait_for_timeout(350)
         result_text = await page.locator('#rsResult').inner_text()
-        ok('route-summary', '23' in result_text and '1 пересадка' in result_text and '118 м' in result_text, result_text[:220])
+        ok('route-summary', '1 пересадка' in result_text and 'мин' in result_text and '🚶' in result_text, result_text[:220])
         ok('route-legs', await page.locator('.rleg').count() == 3, str(await page.locator('.rleg').count()))
         ok('route-lines', await page.locator('.leaflet-overlay-pane path').count() >= 4)
+        ok('metro-highlight', await page.locator('.route-metro-core').count() >= 1 and await page.locator('.route-metro-hatch').count() >= 1)
+        walk_info = await page.evaluate('''() => {
+            const r = RouteUI.getLastRoute();
+            return (r ? r.legs : []).filter(l => l.kind === 'walk').map(l => ({
+                sub: l.subtype, geom: l.geometry, n: (l.coords || []).length,
+                valid: (l.coords || []).every(c => Number.isFinite(c[0]) && Number.isFinite(c[1]))
+            }));
+        }''')
+        ok('walk-geometry', bool(walk_info) and all(w['valid'] and (w['geom'] != 'foot' or w['n'] > 2) for w in walk_info), str(walk_info))
+        exact = await page.evaluate('''() => {
+            const net = TransitRouter.createNetwork({stops: STOPS_DATA, metro: METRO_DATA, surface: SURFACE_GRAPH});
+            const p = SURFACE_GRAPH.paths.find(p => p.g && p.s.length > 8);
+            const ids = p.s.slice(0, 6), a = STOPS_DATA[ids[0]], b = STOPS_DATA[ids[ids.length - 1]];
+            const r = TransitRouter.findRoute(net, [a[2], a[3]], [b[2], b[3]], {directWalkMaxM: 0});
+            const l = r.legs.find(l => l.kind === 'surface');
+            if (!l) return {ok: false};
+            const first = l.coords[0], last = l.coords[l.coords.length - 1];
+            return {ok: first[0] === a[2] && first[1] === a[3] && last[0] === b[2] && last[1] === b[3], n: l.coords.length};
+        }''')
+        ok('surface-exact-ends', exact['ok'] and exact['n'] > 2, str(exact))
         sheet_h = await page.locator('#routeSheet').evaluate('el => el.getBoundingClientRect().height')
         ok('sheet-height', 250 <= sheet_h <= 700, str(sheet_h))
         if shot_dir:
@@ -76,13 +97,30 @@ async def run(base_url, shot_dir=None):
         await page.click('#rsClear')
         await page.wait_for_timeout(200)
         ok('route-reset', (await page.locator('#rsResult').inner_text()).strip() == '')
-        await page.click('#rsClose')
-        await page.wait_for_timeout(300)
-        ok('route-close', 'routeOpen' not in (await page.locator('body').get_attribute('class')))
+        await page.evaluate('history.back()')
+        await page.wait_for_timeout(400)
+        ok('route-back-close', 'routeOpen' not in (await page.locator('body').get_attribute('class')) and await page.evaluate('history.state === null'))
 
         await page.click('#toggle')
         await page.wait_for_timeout(300)
         ok('panel-open', 'open' in (await page.locator('#panel').get_attribute('class')))
+        help_pos = await page.evaluate('''() => {
+            const h = document.getElementById('helpBtn').getBoundingClientRect();
+            const feet = [...document.querySelectorAll('.foot')].map(e => e.getBoundingClientRect());
+            return {help: h.top, foot: Math.max(...feet.map(f => f.bottom)), visible: !!document.getElementById('helpBtn').offsetParent};
+        }''')
+        ok('help-btn-bottom', help_pos['visible'] and help_pos['help'] >= help_pos['foot'] - 1, str(help_pos))
+        await page.click('#helpBtn')
+        await page.wait_for_timeout(300)
+        ok('help-open', await page.locator('#helpOverlay').is_visible())
+        await page.evaluate('history.back()')
+        await page.wait_for_timeout(350)
+        ok('help-back-panel', not await page.locator('#helpOverlay').is_visible() and 'open' in (await page.locator('#panel').get_attribute('class')))
+        await page.evaluate('history.back()')
+        await page.wait_for_timeout(350)
+        ok('panel-back-close', 'open' not in (await page.locator('#panel').get_attribute('class')) and await page.evaluate('history.state === null'))
+        await page.click('#toggle')
+        await page.wait_for_timeout(300)
         await page.click('#meetBtn')
         await page.wait_for_timeout(700)
         ok('meet-frame-visible', await page.locator('#meetFrameWrap').is_visible())
@@ -98,6 +136,19 @@ async def run(base_url, shot_dir=None):
         await frame.locator('#meetClose').click()
         await page.wait_for_timeout(300)
         ok('meet-close', not await page.locator('#meetFrameWrap').is_visible())
+
+        await page.evaluate('''() => { window.__pickStop = STOPS_DATA[0]; selectStop(window.__pickStop[0]); }''')
+        await page.wait_for_timeout(350)
+        ok('stop-route-button', await page.locator('#boardRouteBtn').is_visible() and 'open' in (await page.locator('#panel').get_attribute('class')))
+        picked = await page.evaluate('''() => { const s = window.__pickStop; return {name: s[1], lat: s[2], lon: s[3]}; }''')
+        await page.click('#boardRouteBtn')
+        await page.wait_for_timeout(450)
+        stop_route = await page.evaluate('''() => ({
+            open: document.body.classList.contains('routeOpen'),
+            from: document.getElementById('rsFrom').value,
+            panel: document.getElementById('panel').classList.contains('open')
+        })''')
+        ok('stop-route-open', stop_route['open'] and not stop_route['panel'] and picked['name'] in stop_route['from'], str(stop_route))
         ok('no-page-errors', not errors, '; '.join(errors[:3]))
         await browser.close()
 

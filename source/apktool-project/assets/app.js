@@ -1,5 +1,5 @@
-const APP_VERSION_NAME = '4.0';
-const APP_VERSION_CODE = 40;
+const APP_VERSION_NAME = '4.1';
+const APP_VERSION_CODE = 41;
 const UPDATE_MANIFEST = 'https://raw.githubusercontent.com/s0kkia/Transport-Moscow/main/version.json';
 const UPDATE_PAGE = 'https://github.com/s0kkia/Transport-Moscow';
 const STOPS_URL = 'data/stops.json';
@@ -54,8 +54,33 @@ let bridgeSeq = 0;
 const panel = document.getElementById('panel');
 const $ = id => document.getElementById(id);
 
-function openPanel(){ panel.classList.add('open'); document.body.classList.add('panelOpen'); }
-function closePanel(){ panel.classList.remove('open'); document.body.classList.remove('panelOpen'); }
+let overlaySkipPop = 0;
+function overlayHistoryOpened(id, replace){
+  const state = { appOverlay: id };
+  const url = location.href.split('#')[0] + '#app-' + id;
+  try {
+    if (replace && history.state && history.state.appOverlay) history.replaceState(state, '', url);
+    else history.pushState(state, '', url);
+  } catch(e){}
+}
+function overlayHistoryClosed(id){
+  if (!(history.state && history.state.appOverlay === id)) return;
+  overlaySkipPop++;
+  try { history.back(); } catch(e){ overlaySkipPop = Math.max(0, overlaySkipPop - 1); }
+}
+function openPanel(){
+  if (panel.classList.contains('open')) return;
+  panel.classList.add('open');
+  document.body.classList.add('panelOpen');
+  overlayHistoryOpened('panel');
+}
+function closePanel(opts){
+  opts = opts || {};
+  if (!panel.classList.contains('open')) return;
+  panel.classList.remove('open');
+  document.body.classList.remove('panelOpen');
+  if (opts.transition !== true && opts.fromHistory !== true) overlayHistoryClosed('panel');
+}
 
 /* ---------- избранное и верхняя панель «рядом» ---------- */
 function getFavs(){
@@ -146,14 +171,16 @@ $('favBtn').addEventListener('click', () => { if (selectedStopId) toggleFav(sele
 $('checkUpdateBtn').addEventListener('click', checkForUpdates);
 
 function openHelp(){
-  const o = $('helpOverlay'); if (!o) return;
+  const o = $('helpOverlay'); if (!o || !o.hidden) return;
   o.hidden = false;
   document.body.classList.add('helpOpen');
+  overlayHistoryOpened('help');
 }
-function closeHelp(){
-  const o = $('helpOverlay'); if (!o) return;
+function closeHelp(fromHistory){
+  const o = $('helpOverlay'); if (!o || o.hidden) return;
   o.hidden = true;
   document.body.classList.remove('helpOpen');
+  if (fromHistory !== true) overlayHistoryClosed('help');
 }
 if ($('helpBtn')) $('helpBtn').addEventListener('click', openHelp);
 if ($('helpClose')) $('helpClose').addEventListener('click', closeHelp);
@@ -451,11 +478,21 @@ function renderBoard(data){
   $('board').innerHTML = html;
 }
 let boardSeq = 0;
+function startRouteFromSelectedStop(){
+  const s = selectedStopId ? stopById.get(selectedStopId) : null;
+  if (!s || !window.RouteUI){ toast('Не удалось открыть маршрут'); return; }
+  const pt = { lat: Number(s[2]), lon: Number(s[3]), label: s[1], title: s[1] };
+  if (typeof window.RouteUI.setPoint === 'function') window.RouteUI.setPoint('from', pt, true);
+  else window.RouteUI.setStationPoint({ name: s[1], lat: pt.lat, lon: pt.lon, label: s[1] }, 'from');
+}
+if ($('boardRouteBtn')) $('boardRouteBtn').addEventListener('click', startRouteFromSelectedStop);
 async function selectStop(id){
   const seq = ++boardSeq;
   selectedStopId = id;
   updateFavBtn();
   const s = stopById.get(id);
+  const rb = $('boardRouteBtn');
+  if (rb) rb.hidden = !s;
   if (s) map.flyTo([s[2], s[3]], Math.max(map.getZoom(), 15), { duration: 0.6 });
   $('board').innerHTML = '<div class="empty">Загрузка расписания…</div>';
   openPanel();
@@ -791,16 +828,42 @@ if (window.RouteUI) RouteUI.init({ map: map, getStops: () => allStops });
 loadStops();
 
 /* ---------- meet place ---------- */
+let closeMeetOverlay = null;
 (function initMeetFrame(){
   const btn = $('meetBtn'), wrap = $('meetFrameWrap'), frame = $('meetFrame');
   if (!btn || !wrap || !frame) return;
-  function closeMeet(){ wrap.hidden = true; frame.src = 'about:blank'; }
+  function closeMeet(fromHistory){
+    if (wrap.hidden) return;
+    wrap.hidden = true;
+    frame.src = 'about:blank';
+    if (fromHistory !== true) overlayHistoryClosed('meet');
+  }
+  closeMeetOverlay = closeMeet;
   btn.addEventListener('click', () => {
-    closePanel();
+    const wasPanel = panel.classList.contains('open');
+    if (wasPanel) closePanel({ transition: true });
     frame.src = 'meet/index.html';
     wrap.hidden = false;
+    overlayHistoryOpened('meet', wasPanel);
   });
   window.addEventListener('message', (e) => {
     if (e.data && e.data.type === 'meetClose') closeMeet();
   });
 })();
+
+function closeTopOverlayOnBack(){
+  const wrap = $('meetFrameWrap');
+  if (wrap && !wrap.hidden && closeMeetOverlay){ closeMeetOverlay(true); return true; }
+  const help = $('helpOverlay');
+  if (help && !help.hidden){ closeHelp(true); return true; }
+  if (window.RouteUI && document.body.classList.contains('routeOpen')){
+    window.RouteUI.closeSheet(true);
+    return true;
+  }
+  if (panel.classList.contains('open')){ closePanel({ fromHistory: true }); return true; }
+  return false;
+}
+window.addEventListener('popstate', () => {
+  if (overlaySkipPop > 0){ overlaySkipPop--; return; }
+  closeTopOverlayOnBack();
+});

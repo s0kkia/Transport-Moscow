@@ -100,3 +100,7 @@ body.pickMode #map{cursor:crosshair}
 .route-pin span{transform:rotate(45deg);font-size:12px;font-weight:800;color:#fff;line-height:1}
 .route-pin.a{background:#3b82f6}
 .route-pin.b{background:#f43f5e}
+
+.stopRouteBtn{width:100%;margin-top:12px;padding:11px 12px;border:none;border-radius:12px;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;font-size:13.5px;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(37,99,235,.28)}
+.stopRouteBtn:active{transform:scale(.98)}
+.stopRouteBtn[hidden]{display:none}

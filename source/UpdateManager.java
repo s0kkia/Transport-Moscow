@@ -32,8 +32,8 @@ import java.net.URL;
 
 public final class UpdateManager {
 
-    public static final String VERSION_NAME = "4.0";
-    public static final int VERSION_CODE = 40;
+    public static final String VERSION_NAME = "4.1";
+    public static final int VERSION_CODE = 41;
     public static final String AUTHOR = "Павлов Роман";
 
     private static final String MANIFEST_URL =
