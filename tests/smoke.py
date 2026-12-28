@@ -32,7 +32,7 @@ async def run(base_url, shot_dir=None):
         ok('data-surface', data['surfaceRoutes'] == 923, str(data))
         ok('data-metro', data['metroStations'] == 239, str(data))
         ok('modules', data['router'] == 'object' and data['routeUI'] == 'object', str(data))
-        ok('app-version', data['version'] == '4.2', str(data))
+        ok('app-version', data['version'] == '4.3', str(data))
         ok('station-dots', await page.locator('.mstation-dot').count() == 239)
         ok('surface-mode-initial', 'metro-mode' not in (await page.locator('#map').get_attribute('class')))
         ok('nearbar-visible-initial', await page.locator('#nearBar').is_visible())
@@ -126,6 +126,15 @@ async def run(base_url, shot_dir=None):
             return {help: h.top, foot: Math.max(...feet.map(f => f.bottom)), visible: !!document.getElementById('helpBtn').offsetParent};
         }''')
         ok('help-btn-bottom', help_pos['visible'] and help_pos['help'] >= help_pos['foot'] - 1, str(help_pos))
+        actions_pos = await page.evaluate('''() => {
+            const help = document.getElementById('helpBtn').getBoundingClientRect();
+            const meet = document.getElementById('meetBtn').getBoundingClientRect();
+            const upd = document.getElementById('menuUpdateBtn').getBoundingClientRect();
+            const scroll = document.querySelector('#panel .scroll');
+            return {meet: meet.top, help: help.bottom, upd: upd.top, last: scroll.lastElementChild && scroll.lastElementChild.id,
+                    visible: !!document.getElementById('meetBtn').offsetParent && !!document.getElementById('menuUpdateBtn').offsetParent};
+        }''')
+        ok('menu-actions-bottom', actions_pos['visible'] and actions_pos['meet'] >= actions_pos['help'] - 1 and actions_pos['upd'] > actions_pos['meet'] and actions_pos['last'] == 'panelActions', str(actions_pos))
         await page.evaluate('''() => { window.__updateChecks = 0; window.AndroidBridge = { checkUpdate: () => { window.__updateChecks++; } }; }''')
         await page.click('#menuUpdateBtn')
         await page.wait_for_timeout(150)

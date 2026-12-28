@@ -37,8 +37,8 @@ import java.util.Locale;
 
 public final class UpdateManager {
 
-    public static final String VERSION_NAME = "4.2";
-    public static final int VERSION_CODE = 42;
+    public static final String VERSION_NAME = "4.3";
+    public static final int VERSION_CODE = 43;
     public static final String AUTHOR = "Павлов Роман";
 
     private static final String MANIFEST_URL =

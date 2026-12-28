@@ -1,7 +1,7 @@
 {
-  "versionName": "4.2",
-  "versionCode": 42,
-  "url": "https://github.com/s0kkia/Transport-Moscow/releases/download/v4.2/Transport-Moscow-v4.2.apk",
-  "sha256": "f6173ba5025c5d00566d728bae2c17760f020d531e33ce1f76f5ef44475861b2",
-  "changelog": "Станции метро плавно уменьшаются при отдалении карты. Кнопка «Начать маршрут отсюда» перенесена наверх окна остановки. Обновления: автопроверка при запуске и возврате в приложение, кнопка в главном меню и справке, загрузка с проверкой SHA-256 и автопродолжение после выдачи разрешения."
+  "versionName": "4.3",
+  "versionCode": 43,
+  "url": "https://github.com/s0kkia/Transport-Moscow/releases/download/v4.3/Transport-Moscow-v4.3.apk",
+  "sha256": "4ced1bcc869bd21e0f3135728d4bf6d91cdd37fe6e720789fc2523c632e03ca2",
+  "changelog": "Кнопки «Место встречи» и «Проверить обновления» перенесены в самый низ главного меню. При открытии остановки сразу видны расписание и кнопка «Начать маршрут отсюда»."
 }
