@@ -342,17 +342,50 @@
     }
     function pathStopPositions(pathIdx) {
       if (stopPolyCache.has(pathIdx)) return stopPolyCache.get(pathIdx);
-      var pts = pathGeom(pathIdx), seq = (paths[pathIdx] && paths[pathIdx].s) || [], arr = [], minSeg = 0;
-      if (pts.length < 2) { stopPolyCache.set(pathIdx, arr); return arr; }
-      for (var k = 0; k < seq.length; k++) {
-        var si = seq[k], lat = sLat[si], lon = sLon[si], best = null;
-        for (var j = minSeg; j < pts.length - 1; j++) {
-          var proj = projectOnSegment(pts, j, lat, lon);
-          if (!best || proj.d < best.d - 1e-18) best = proj;
+      var pts = pathGeom(pathIdx), seq = (paths[pathIdx] && paths[pathIdx].s) || [], arr = [];
+      if (pts.length < 2 || !seq.length) { stopPolyCache.set(pathIdx, arr); return arr; }
+      var segs = pts.length - 1, INF = Infinity, all = [], parents = [], prevCost, prevT, k, j;
+      for (k = 0; k < seq.length; k++) {
+        var si = seq[k], cand = new Array(segs), cost = new Array(segs), par = new Array(segs);
+        for (j = 0; j < segs; j++) cand[j] = projectOnSegment(pts, j, sLat[si], sLon[si]);
+        if (k === 0) {
+          for (j = 0; j < segs; j++) { cost[j] = cand[j].d; par[j] = -1; }
+        } else {
+          var prefCost = new Array(segs), prefIdx = new Array(segs), best = INF, bestIdx = -1;
+          for (j = 0; j < segs; j++) {
+            if (prevCost[j] < best) { best = prevCost[j]; bestIdx = j; }
+            prefCost[j] = best; prefIdx[j] = bestIdx;
+          }
+          for (j = 0; j < segs; j++) {
+            var bc = INF, bi = -1;
+            if (j > 0 && prefCost[j - 1] < bc) { bc = prefCost[j - 1]; bi = prefIdx[j - 1]; }
+            if (prevCost[j] < INF && prevT[j] <= cand[j].t + 1e-9 && prevCost[j] < bc) { bc = prevCost[j]; bi = j; }
+            cost[j] = bi >= 0 ? bc + cand[j].d : INF;
+            par[j] = bi;
+          }
         }
-        if (!best) best = { seg: pts.length - 2, t: 1, d: 0, lat: lat, lon: lon };
-        arr.push(best);
-        minSeg = best.seg;
+        all.push(cand); parents.push(par); prevCost = cost;
+        prevT = new Array(segs); for (j = 0; j < segs; j++) prevT[j] = cand[j].t;
+      }
+      var end = 0;
+      for (j = 1; j < segs; j++) if (prevCost[j] < prevCost[end]) end = j;
+      if (!isFinite(prevCost[end])) {
+        var minSeg = 0;
+        for (k = 0; k < seq.length; k++) {
+          var s2 = seq[k], bestP = null;
+          for (j = minSeg; j < segs; j++) {
+            var pj = projectOnSegment(pts, j, sLat[s2], sLon[s2]);
+            if (!bestP || pj.d < bestP.d - 1e-18) bestP = pj;
+          }
+          arr.push(bestP); minSeg = bestP.seg;
+        }
+        stopPolyCache.set(pathIdx, arr); return arr;
+      }
+      arr = new Array(seq.length);
+      var pos = end;
+      for (k = seq.length - 1; k >= 0; k--) {
+        arr[k] = all[k][pos];
+        if (k > 0) pos = parents[k][pos];
       }
       stopPolyCache.set(pathIdx, arr); return arr;
     }

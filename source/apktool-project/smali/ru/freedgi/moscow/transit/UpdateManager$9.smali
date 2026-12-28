@@ -43,56 +43,64 @@
 .method public onClick(Landroid/content/DialogInterface;I)V
     .registers 5
 
-    const-string p1, "package:"
-
-    const/4 p2, 0x0
-
     .line 563
+    const/4 p1, 0x0
+
     # setter for: Lru/freedgi/moscow/transit/UpdateManager;->permissionDialogShowing:Z
-    invoke-static {p2}, Lru/freedgi/moscow/transit/UpdateManager;->access$902(Z)Z
+    invoke-static {p1}, Lru/freedgi/moscow/transit/UpdateManager;->access$902(Z)Z
 
     .line 565
-    :try_start_6
-    new-instance p2, Landroid/content/Intent;
+    :try_start_4
+    new-instance p1, Landroid/content/Intent;
 
-    const-string v0, "android.settings.MANAGE_UNKNOWN_APP_SOURCES"
+    const-string p2, "android.settings.MANAGE_UNKNOWN_APP_SOURCES"
 
-    new-instance v1, Ljava/lang/StringBuilder;
+    new-instance v0, Ljava/lang/StringBuilder;
 
-    invoke-direct {v1, p1}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+    invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V
 
-    iget-object p1, p0, Lru/freedgi/moscow/transit/UpdateManager$9;->val$activity:Landroid/app/Activity;
+    const-string v1, "package:"
+
+    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v0
+
+    iget-object v1, p0, Lru/freedgi/moscow/transit/UpdateManager$9;->val$activity:Landroid/app/Activity;
 
     .line 567
-    invoke-virtual {p1}, Landroid/app/Activity;->getPackageName()Ljava/lang/String;
+    invoke-virtual {v1}, Landroid/app/Activity;->getPackageName()Ljava/lang/String;
 
-    move-result-object p1
+    move-result-object v1
 
-    invoke-virtual {v1, p1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
-    move-result-object p1
+    move-result-object v0
 
-    invoke-virtual {p1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
 
-    move-result-object p1
+    move-result-object v0
 
-    invoke-static {p1}, Landroid/net/Uri;->parse(Ljava/lang/String;)Landroid/net/Uri;
+    invoke-static {v0}, Landroid/net/Uri;->parse(Ljava/lang/String;)Landroid/net/Uri;
 
-    move-result-object p1
+    move-result-object v0
 
-    invoke-direct {p2, v0, p1}, Landroid/content/Intent;-><init>(Ljava/lang/String;Landroid/net/Uri;)V
+    invoke-direct {p1, p2, v0}, Landroid/content/Intent;-><init>(Ljava/lang/String;Landroid/net/Uri;)V
 
     .line 568
-    iget-object p1, p0, Lru/freedgi/moscow/transit/UpdateManager$9;->val$activity:Landroid/app/Activity;
+    iget-object p2, p0, Lru/freedgi/moscow/transit/UpdateManager$9;->val$activity:Landroid/app/Activity;
 
-    invoke-virtual {p1, p2}, Landroid/app/Activity;->startActivity(Landroid/content/Intent;)V
-    :try_end_29
-    .catch Ljava/lang/Exception; {:try_start_6 .. :try_end_29} :catch_2a
+    invoke-virtual {p2, p1}, Landroid/app/Activity;->startActivity(Landroid/content/Intent;)V
+    :try_end_2d
+    .catch Ljava/lang/Exception; {:try_start_4 .. :try_end_2d} :catch_2e
 
-    goto :goto_36
+    .line 574
+    goto :goto_3b
+
+    .line 569
+    :catch_2e
+    move-exception p1
 
     .line 570
-    :catch_2a
     iget-object p1, p0, Lru/freedgi/moscow/transit/UpdateManager$9;->val$activity:Landroid/app/Activity;
 
     # invokes: Lru/freedgi/moscow/transit/UpdateManager;->clearPending(Landroid/app/Activity;)V
@@ -106,6 +114,7 @@
     # invokes: Lru/freedgi/moscow/transit/UpdateManager;->toast(Landroid/content/Context;Ljava/lang/String;)V
     invoke-static {p1, p2}, Lru/freedgi/moscow/transit/UpdateManager;->access$300(Landroid/content/Context;Ljava/lang/String;)V
 
-    :goto_36
+    .line 575
+    :goto_3b
     return-void
 .end method

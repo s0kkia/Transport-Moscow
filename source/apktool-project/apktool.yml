@@ -1,5 +1,5 @@
 !!brut.androlib.meta.MetaInfo
-apkFileName: Transport-Moscow-v4.4.apk
+apkFileName: Transport-Moscow-v4.5.apk
 compressionType: false
 doNotCompress:
 - resources.arsc
@@ -20,5 +20,5 @@ usesFramework:
   tag: null
 version: 2.7.0-dirty
 versionInfo:
-  versionCode: 44
-  versionName: 4.4
+  versionCode: 45
+  versionName: 4.5

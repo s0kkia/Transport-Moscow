@@ -1,7 +1,7 @@
 {
-  "versionName": "4.4",
-  "versionCode": 44,
-  "url": "https://github.com/s0kkia/Transport-Moscow/releases/download/v4.4/Transport-Moscow-v4.4.apk",
-  "sha256": "57d213e5091d5dd2a27a4f208a32eb8c6d3b18ac595f46defa6b7b0fd1b3e516",
-  "changelog": "Исправлено отображение маршрута в метро: линия маршрута теперь повторяет изгибы линии метро между станциями, включая кольцевые линии."
+  "versionName": "4.5",
+  "versionCode": 45,
+  "url": "https://github.com/s0kkia/Transport-Moscow/releases/download/v4.5/Transport-Moscow-v4.5.apk",
+  "sha256": "9b5a4442fdbc35d2b61a33bbd662f0d37d28fdd130beaf9aa45f30b4988a6fef",
+  "changelog": "Исправлена геометрия наземных маршрутов: остановки больше не привязываются к обратной ветке пути и линия не делает ложных петель. В окне остановки при уже начатом маршруте появляется кнопка «Маршрут сюда», которая подставляет остановку как пункт назначения."
 }

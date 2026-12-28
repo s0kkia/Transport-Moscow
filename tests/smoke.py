@@ -32,7 +32,7 @@ async def run(base_url, shot_dir=None):
         ok('data-surface', data['surfaceRoutes'] == 923, str(data))
         ok('data-metro', data['metroStations'] == 239, str(data))
         ok('modules', data['router'] == 'object' and data['routeUI'] == 'object', str(data))
-        ok('app-version', data['version'] == '4.4', str(data))
+        ok('app-version', data['version'] == '4.5', str(data))
         ok('station-dots', await page.locator('.mstation-dot').count() == 239)
         ok('surface-mode-initial', 'metro-mode' not in (await page.locator('#map').get_attribute('class')))
         ok('nearbar-visible-initial', await page.locator('#nearBar').is_visible())
@@ -131,6 +131,20 @@ async def run(base_url, shot_dir=None):
             return {ok: first[0] === a[2] && first[1] === a[3] && last[0] === b[2] && last[1] === b[3], n: l.coords.length};
         }''')
         ok('surface-exact-ends', exact['ok'] and exact['n'] > 2, str(exact))
+        route517 = await page.evaluate('''() => {
+            const net = TransitRouter.createNetwork({stops: STOPS_DATA, metro: METRO_DATA, surface: SURFACE_GRAPH});
+            const dest = STOPS_DATA.find(s => s[1] === 'Сельскохозяйственная улица, 46' && Math.abs(s[2] - 55.850002) < 1e-6 && Math.abs(s[3] - 37.626877) < 1e-6);
+            if (!dest) return {ok: false, why: 'stop'};
+            const r = TransitRouter.findRoute(net, [55.84487, 37.63815], [dest[2], dest[3]], {directWalkMaxM: 0});
+            const l = r && r.legs.find(x => x.kind === 'surface' && x.route && x.route.n === '517');
+            if (!l) return {ok: false, why: 'leg'};
+            const coords = l.coords || [];
+            let maxJump = 0;
+            for (let i = 1; i < coords.length; i++) maxJump = Math.max(maxJump, TransitRouter.haversine(coords[i - 1], coords[i]));
+            return {ok: true, n: coords.length, maxLat: Math.max(...coords.map(c => c[0])),
+                    maxJump: maxJump, first: coords[0], last: coords[coords.length - 1], dest: [dest[2], dest[3]]};
+        }''')
+        ok('surface-route-517-no-loop-jump', route517['ok'] and route517['n'] > 4 and route517['maxLat'] < 55.855 and route517['maxJump'] < 800 and abs(route517['last'][0] - route517['dest'][0]) < 1e-5 and abs(route517['last'][1] - route517['dest'][1]) < 1e-5, str(route517))
         sheet_h = await page.locator('#routeSheet').evaluate('el => el.getBoundingClientRect().height')
         ok('sheet-height', 250 <= sheet_h <= 700, str(sheet_h))
         if shot_dir:
@@ -198,6 +212,7 @@ async def run(base_url, shot_dir=None):
         await page.evaluate('''() => { window.__pickStop = STOPS_DATA[0]; selectStop(window.__pickStop[0]); }''')
         await page.wait_for_timeout(350)
         ok('stop-route-button', await page.locator('#boardRouteBtn').is_visible() and 'open' in (await page.locator('#panel').get_attribute('class')))
+        ok('stop-route-button-label', 'Начать маршрут отсюда' in (await page.locator('#boardRouteBtn').inner_text()).strip())
         stop_btn_pos = await page.evaluate('''() => {
             const b = document.getElementById('boardRouteBtn').getBoundingClientRect();
             const t = document.getElementById('board').getBoundingClientRect();
@@ -213,6 +228,23 @@ async def run(base_url, shot_dir=None):
             panel: document.getElementById('panel').classList.contains('open')
         })''')
         ok('stop-route-open', stop_route['open'] and not stop_route['panel'] and picked['name'] in stop_route['from'], str(stop_route))
+        await page.evaluate('history.back()')
+        await page.wait_for_timeout(350)
+        ok('stop-route-closed', 'routeOpen' not in (await page.locator('body').get_attribute('class')))
+        await page.evaluate('''() => { window.__pickStop2 = STOPS_DATA[1]; selectStop(window.__pickStop2[0]); }''')
+        await page.wait_for_timeout(350)
+        dest_label = (await page.locator('#boardRouteBtn').inner_text()).strip()
+        ok('stop-route-dest-label', 'Маршрут сюда' in dest_label, dest_label)
+        picked2 = await page.evaluate('''() => { const s = window.__pickStop2; return {name: s[1]}; }''')
+        await page.click('#boardRouteBtn')
+        await page.wait_for_timeout(350)
+        dest_route = await page.evaluate('''() => ({
+            open: document.body.classList.contains('routeOpen'),
+            from: document.getElementById('rsFrom').value,
+            to: document.getElementById('rsTo').value
+        })''')
+        ok('stop-route-dest-sets-to', dest_route['open'] and picked['name'] in dest_route['from'] and picked2['name'] in dest_route['to'], str(dest_route))
+        await page.evaluate('() => RouteUI.resetAll()')
         ok('no-page-errors', not errors, '; '.join(errors[:3]))
         await browser.close()
 

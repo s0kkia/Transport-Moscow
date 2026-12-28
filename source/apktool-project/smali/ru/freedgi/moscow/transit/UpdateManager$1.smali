@@ -48,5 +48,6 @@
 
     invoke-static {v0}, Lru/freedgi/moscow/transit/UpdateManager;->onResume(Landroid/app/Activity;)V
 
+    .line 72
     return-void
 .end method

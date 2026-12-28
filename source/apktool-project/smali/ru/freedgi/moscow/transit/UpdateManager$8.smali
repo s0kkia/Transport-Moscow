@@ -43,9 +43,9 @@
 .method public onClick(Landroid/content/DialogInterface;I)V
     .registers 3
 
+    .line 579
     const/4 p1, 0x0
 
-    .line 579
     # setter for: Lru/freedgi/moscow/transit/UpdateManager;->permissionDialogShowing:Z
     invoke-static {p1}, Lru/freedgi/moscow/transit/UpdateManager;->access$902(Z)Z
 
@@ -55,5 +55,6 @@
     # invokes: Lru/freedgi/moscow/transit/UpdateManager;->clearPending(Landroid/app/Activity;)V
     invoke-static {p1}, Lru/freedgi/moscow/transit/UpdateManager;->access$1000(Landroid/app/Activity;)V
 
+    .line 581
     return-void
 .end method

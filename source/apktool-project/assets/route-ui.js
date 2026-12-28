@@ -591,6 +591,7 @@
     closeSheet: closeSheet,
     setPoint: setPoint,
     setStationPoint: setStationPoint,
+    getPoint: function (role) { var p = state[role]; return p ? { lat: p.lat, lon: p.lon, label: p.label } : null; },
     getLastRoute: function () { return state.lastRoute; },
     handleMapClick: handleMapClick,
     startPick: startPick,

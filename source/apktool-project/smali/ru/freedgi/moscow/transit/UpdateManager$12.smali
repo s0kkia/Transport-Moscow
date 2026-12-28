@@ -50,5 +50,6 @@
 
     invoke-static {p1, v0}, Lru/freedgi/moscow/transit/UpdateManager;->checkForUpdates(Landroid/app/Activity;Z)V
 
+    .line 649
     return-void
 .end method

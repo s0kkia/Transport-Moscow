@@ -49,89 +49,108 @@
 
 # virtual methods
 .method public run()V
-    .registers 7
+    .registers 6
 
-    const-string v0, "https://raw.githubusercontent.com/s0kkia/Transport-Moscow/main/version.json?t="
+    .line 124
+    nop
 
-    const/4 v1, 0x0
+    .line 125
+    nop
 
     .line 127
-    :try_start_3
-    new-instance v2, Ljava/lang/StringBuilder;
+    const/4 v0, 0x0
 
-    invoke-direct {v2, v0}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+    :try_start_3
+    new-instance v1, Ljava/lang/StringBuilder;
+
+    invoke-direct {v1}, Ljava/lang/StringBuilder;-><init>()V
+
+    const-string v2, "https://raw.githubusercontent.com/s0kkia/Transport-Moscow/main/version.json?t="
+
+    invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v1
 
     invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
 
-    move-result-wide v3
+    move-result-wide v2
 
-    invoke-virtual {v2, v3, v4}, Ljava/lang/StringBuilder;->append(J)Ljava/lang/StringBuilder;
+    invoke-virtual {v1, v2, v3}, Ljava/lang/StringBuilder;->append(J)Ljava/lang/StringBuilder;
 
-    move-result-object v0
+    move-result-object v1
 
-    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+    invoke-virtual {v1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
 
-    move-result-object v0
+    move-result-object v1
 
     # invokes: Lru/freedgi/moscow/transit/UpdateManager;->fetchJson(Ljava/lang/String;)Lorg/json/JSONObject;
-    invoke-static {v0}, Lru/freedgi/moscow/transit/UpdateManager;->access$000(Ljava/lang/String;)Lorg/json/JSONObject;
+    invoke-static {v1}, Lru/freedgi/moscow/transit/UpdateManager;->access$000(Ljava/lang/String;)Lorg/json/JSONObject;
 
-    move-result-object v0
-    :try_end_18
-    .catch Ljava/lang/Exception; {:try_start_3 .. :try_end_18} :catch_1c
+    move-result-object v1
+    :try_end_1e
+    .catch Ljava/lang/Exception; {:try_start_3 .. :try_end_1e} :catch_22
 
-    move-object v5, v1
+    .line 133
+    move-object v4, v1
 
     move-object v1, v0
 
-    move-object v0, v5
+    move-object v0, v4
 
-    goto :goto_34
+    goto :goto_3a
 
-    :catch_1c
-    move-exception v0
+    .line 128
+    :catch_22
+    move-exception v1
 
     .line 129
-    invoke-virtual {v0}, Ljava/lang/Exception;->getMessage()Ljava/lang/String;
+    invoke-virtual {v1}, Ljava/lang/Exception;->getMessage()Ljava/lang/String;
 
     move-result-object v2
 
-    if-eqz v2, :cond_2c
-
     .line 130
+    if-eqz v2, :cond_32
+
     invoke-virtual {v2}, Ljava/lang/String;->length()I
 
     move-result v3
 
-    if-nez v3, :cond_2a
+    if-nez v3, :cond_30
 
-    goto :goto_2c
+    goto :goto_32
 
-    :cond_2a
-    move-object v0, v2
+    :cond_30
+    move-object v1, v2
 
-    goto :goto_34
+    goto :goto_3a
 
     .line 131
-    :cond_2c
-    :goto_2c
-    invoke-virtual {v0}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
+    :cond_32
+    :goto_32
+    invoke-virtual {v1}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
 
-    move-result-object v0
+    move-result-object v1
 
-    invoke-virtual {v0}, Ljava/lang/Class;->getSimpleName()Ljava/lang/String;
+    invoke-virtual {v1}, Ljava/lang/Class;->getSimpleName()Ljava/lang/String;
 
-    move-result-object v0
+    move-result-object v1
+
+    .line 134
+    :goto_3a
+    nop
+
+    .line 135
+    nop
 
     .line 136
-    :goto_34
     iget-object v2, p0, Lru/freedgi/moscow/transit/UpdateManager$4;->val$activity:Landroid/app/Activity;
 
     new-instance v3, Lru/freedgi/moscow/transit/UpdateManager$4$1;
 
-    invoke-direct {v3, p0, v1, v0}, Lru/freedgi/moscow/transit/UpdateManager$4$1;-><init>(Lru/freedgi/moscow/transit/UpdateManager$4;Lorg/json/JSONObject;Ljava/lang/String;)V
+    invoke-direct {v3, p0, v0, v1}, Lru/freedgi/moscow/transit/UpdateManager$4$1;-><init>(Lru/freedgi/moscow/transit/UpdateManager$4;Lorg/json/JSONObject;Ljava/lang/String;)V
 
     invoke-virtual {v2, v3}, Landroid/app/Activity;->runOnUiThread(Ljava/lang/Runnable;)V
 
+    .line 183
     return-void
 .end method

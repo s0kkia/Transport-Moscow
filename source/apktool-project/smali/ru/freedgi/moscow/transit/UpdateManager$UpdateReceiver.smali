@@ -33,6 +33,7 @@
     .line 706
     iput-wide p2, p0, Lru/freedgi/moscow/transit/UpdateManager$UpdateReceiver;->downloadId:J
 
+    .line 707
     return-void
 .end method
 
@@ -57,6 +58,7 @@
 
     if-eqz p1, :cond_f
 
+    .line 712
     return-void
 
     .line 714
@@ -71,9 +73,9 @@
 
     if-ne p1, p0, :cond_1c
 
+    .line 716
     const/4 p1, 0x0
 
-    .line 716
     # setter for: Lru/freedgi/moscow/transit/UpdateManager;->activeReceiver:Lru/freedgi/moscow/transit/UpdateManager$UpdateReceiver;
     invoke-static {p1}, Lru/freedgi/moscow/transit/UpdateManager;->access$1102(Lru/freedgi/moscow/transit/UpdateManager$UpdateReceiver;)Lru/freedgi/moscow/transit/UpdateManager$UpdateReceiver;
 
@@ -95,6 +97,7 @@
     # invokes: Lru/freedgi/moscow/transit/UpdateManager;->onDownloadComplete(Landroid/app/Activity;J)V
     invoke-static {p1, v0, v1}, Lru/freedgi/moscow/transit/UpdateManager;->access$1200(Landroid/app/Activity;J)V
 
+    .line 721
     :cond_2b
     return-void
 .end method
@@ -108,8 +111,16 @@
 
     invoke-virtual {v0, p0}, Landroid/app/Activity;->unregisterReceiver(Landroid/content/BroadcastReceiver;)V
     :try_end_5
-    .catch Ljava/lang/Exception; {:try_start_0 .. :try_end_5} :catch_5
+    .catch Ljava/lang/Exception; {:try_start_0 .. :try_end_5} :catch_6
 
-    :catch_5
+    .line 727
+    goto :goto_7
+
+    .line 726
+    :catch_6
+    move-exception v0
+
+    .line 728
+    :goto_7
     return-void
 .end method

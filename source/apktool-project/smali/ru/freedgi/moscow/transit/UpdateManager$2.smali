@@ -48,5 +48,6 @@
 
     invoke-static {v0}, Lru/freedgi/moscow/transit/UpdateManager;->checkOnStart(Landroid/app/Activity;)V
 
+    .line 90
     return-void
 .end method

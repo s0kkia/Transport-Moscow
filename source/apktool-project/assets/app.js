@@ -1,5 +1,5 @@
-const APP_VERSION_NAME = '4.4';
-const APP_VERSION_CODE = 44;
+const APP_VERSION_NAME = '4.5';
+const APP_VERSION_CODE = 45;
 const UPDATE_MANIFEST = 'https://raw.githubusercontent.com/s0kkia/Transport-Moscow/main/version.json';
 const UPDATE_PAGE = 'https://github.com/s0kkia/Transport-Moscow';
 const STOPS_URL = 'data/stops.json';
@@ -72,6 +72,7 @@ function openPanel(){
   if (panel.classList.contains('open')) return;
   panel.classList.add('open');
   document.body.classList.add('panelOpen');
+  if (typeof updateBoardRouteBtn === 'function') updateBoardRouteBtn();
   overlayHistoryOpened('panel');
 }
 function closePanel(opts){
@@ -490,12 +491,23 @@ function renderBoard(data){
   $('board').innerHTML = html;
 }
 let boardSeq = 0;
+function updateBoardRouteBtn(){
+  const rb = $('boardRouteBtn');
+  if (!rb) return;
+  const s = selectedStopId ? stopById.get(selectedStopId) : null;
+  rb.hidden = !s;
+  if (!s) return;
+  const hasFrom = window.RouteUI && typeof window.RouteUI.getPoint === 'function' && window.RouteUI.getPoint('from');
+  rb.textContent = hasFrom ? '🧭 Маршрут сюда' : '🧭 Начать маршрут отсюда';
+}
 function startRouteFromSelectedStop(){
   const s = selectedStopId ? stopById.get(selectedStopId) : null;
   if (!s || !window.RouteUI){ toast('Не удалось открыть маршрут'); return; }
   const pt = { lat: Number(s[2]), lon: Number(s[3]), label: s[1], title: s[1] };
-  if (typeof window.RouteUI.setPoint === 'function') window.RouteUI.setPoint('from', pt, true);
-  else window.RouteUI.setStationPoint({ name: s[1], lat: pt.lat, lon: pt.lon, label: s[1] }, 'from');
+  const hasFrom = typeof window.RouteUI.getPoint === 'function' && window.RouteUI.getPoint('from');
+  const role = hasFrom ? 'to' : 'from';
+  if (typeof window.RouteUI.setPoint === 'function') window.RouteUI.setPoint(role, pt, true);
+  else window.RouteUI.setStationPoint({ name: s[1], lat: pt.lat, lon: pt.lon, label: s[1] }, role);
 }
 if ($('boardRouteBtn')) $('boardRouteBtn').addEventListener('click', startRouteFromSelectedStop);
 async function selectStop(id){
@@ -503,8 +515,7 @@ async function selectStop(id){
   selectedStopId = id;
   updateFavBtn();
   const s = stopById.get(id);
-  const rb = $('boardRouteBtn');
-  if (rb) rb.hidden = !s;
+  updateBoardRouteBtn();
   if (s) map.flyTo([s[2], s[3]], Math.max(map.getZoom(), 15), { duration: 0.6 });
   $('board').innerHTML = '<div class="empty">Загрузка расписания…</div>';
   openPanel();
