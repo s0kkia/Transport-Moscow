@@ -270,9 +270,6 @@
 
     invoke-virtual {p1, v1}, Landroid/webkit/WebView;->loadUrl(Ljava/lang/String;)V
 
-    .line 79
-    invoke-static {p0}, Lru/freedgi/moscow/transit/UpdateManager;->checkOnStart(Landroid/app/Activity;)V
-
     .line 80
     const-string p1, "android.permission.ACCESS_FINE_LOCATION"
 
@@ -292,5 +289,12 @@
     invoke-virtual {p0, p1, v0}, Lru/freedgi/moscow/transit/MainActivity;->requestPermissions([Ljava/lang/String;I)V
 
     :cond_0
+    return-void
+.end method
+
+.method protected onResume()V
+    .registers 1
+    invoke-super {p0}, Landroid/app/Activity;->onResume()V
+    invoke-static {p0}, Lru/freedgi/moscow/transit/UpdateManager;->onResume(Landroid/app/Activity;)V
     return-void
 .end method

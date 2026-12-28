@@ -1,4 +1,4 @@
-# Сборка Москва Транспорт и Метро 4.1
+# Сборка Москва Транспорт и Метро 4.2
 
 Приложение — WebView-оболочка: интерфейс лежит в `apktool-project/assets`, нативная часть — в
 `apktool-project/smali` (включая `UpdateManager` для OTA-обновлений).
@@ -13,11 +13,11 @@
 
 ```bash
 cd apktool-project
-apktool b --use-aapt2 -o ../Transport-Moscow-v4.1-unsigned.apk .
-zipalign -p -f 4 ../Transport-Moscow-v4.1-unsigned.apk ../Transport-Moscow-v4.1-aligned.apk
+apktool b --use-aapt2 -o ../Transport-Moscow-v4.2-unsigned.apk .
+zipalign -p -f 4 ../Transport-Moscow-v4.2-unsigned.apk ../Transport-Moscow-v4.2-aligned.apk
 apksigner sign --ks /path/to/moscowtransit.keystore --ks-key-alias moscowtransit \
   --ks-pass pass:ПАРОЛЬ --key-pass pass:ПАРОЛЬ \
-  --out ../Transport-Moscow-v4.1.apk ../Transport-Moscow-v4.1-aligned.apk
+  --out ../Transport-Moscow-v4.2.apk ../Transport-Moscow-v4.2-aligned.apk
 ```
 
 ## Важно
@@ -29,4 +29,8 @@ apksigner sign --ks /path/to/moscowtransit.keystore --ks-key-alias moscowtransit
 ## OTA
 
 `UpdateManager` читает `https://raw.githubusercontent.com/s0kkia/Transport-Moscow/main/version.json`,
-сравнивает `versionCode` с установленным, скачивает APK через `DownloadManager` и открывает установщик.
+сравнивает `versionCode` с установленным, скачивает APK через `DownloadManager`, сверяет `sha256` и открывает установщик.
+Проверка запускается на старте и при возврате в приложение (`MainActivity.onResume`), а также вручную из меню и справки.
+
+Smali `UpdateManager` собран из `source/UpdateManager.java` через `javac`, R8/D8 (`--min-api 28`) и `baksmali`;
+в проекте лежат только итоговые smali-классы `UpdateManager*`.

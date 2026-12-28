@@ -3,12 +3,12 @@
 .source "UpdateManager.java"
 
 # interfaces
-.implements Landroid/view/View$OnClickListener;
+.implements Landroid/content/DialogInterface$OnCancelListener;
 
 
 # annotations
 .annotation system Ldalvik/annotation/EnclosingMethod;
-    value = Lru/freedgi/moscow/transit/UpdateManager;->attachMenu(Landroid/app/Activity;Landroid/widget/LinearLayout;)V
+    value = Lru/freedgi/moscow/transit/UpdateManager;->showPermissionDialog(Landroid/app/Activity;)V
 .end annotation
 
 .annotation system Ldalvik/annotation/InnerClass;
@@ -30,8 +30,7 @@
         }
     .end annotation
 
-    .prologue
-    .line 234
+    .line 583
     iput-object p1, p0, Lru/freedgi/moscow/transit/UpdateManager$7;->val$activity:Landroid/app/Activity;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
@@ -41,17 +40,20 @@
 
 
 # virtual methods
-.method public onClick(Landroid/view/View;)V
-    .registers 4
+.method public onCancel(Landroid/content/DialogInterface;)V
+    .registers 2
 
-    .prologue
-    .line 236
-    iget-object v0, p0, Lru/freedgi/moscow/transit/UpdateManager$7;->val$activity:Landroid/app/Activity;
+    const/4 p1, 0x0
 
-    const/4 v1, 0x0
+    .line 585
+    # setter for: Lru/freedgi/moscow/transit/UpdateManager;->permissionDialogShowing:Z
+    invoke-static {p1}, Lru/freedgi/moscow/transit/UpdateManager;->access$902(Z)Z
 
-    invoke-static {v0, v1}, Lru/freedgi/moscow/transit/UpdateManager;->checkForUpdates(Landroid/app/Activity;Z)V
+    .line 586
+    iget-object p1, p0, Lru/freedgi/moscow/transit/UpdateManager$7;->val$activity:Landroid/app/Activity;
 
-    .line 237
+    # invokes: Lru/freedgi/moscow/transit/UpdateManager;->clearPending(Landroid/app/Activity;)V
+    invoke-static {p1}, Lru/freedgi/moscow/transit/UpdateManager;->access$1000(Landroid/app/Activity;)V
+
     return-void
 .end method

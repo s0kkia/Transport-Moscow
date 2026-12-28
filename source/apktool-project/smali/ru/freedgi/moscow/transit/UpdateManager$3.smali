@@ -3,12 +3,12 @@
 .source "UpdateManager.java"
 
 # interfaces
-.implements Landroid/content/DialogInterface$OnClickListener;
+.implements Ljava/lang/Runnable;
 
 
 # annotations
 .annotation system Ldalvik/annotation/EnclosingMethod;
-    value = Lru/freedgi/moscow/transit/UpdateManager;->showUpdateDialog(Landroid/app/Activity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+    value = Lru/freedgi/moscow/transit/UpdateManager;->checkOnStart(Landroid/app/Activity;)V
 .end annotation
 
 .annotation system Ldalvik/annotation/InnerClass;
@@ -20,23 +20,18 @@
 # instance fields
 .field final synthetic val$activity:Landroid/app/Activity;
 
-.field final synthetic val$url:Ljava/lang/String;
-
 
 # direct methods
-.method constructor <init>(Landroid/app/Activity;Ljava/lang/String;)V
-    .registers 3
+.method constructor <init>(Landroid/app/Activity;)V
+    .registers 2
     .annotation system Ldalvik/annotation/Signature;
         value = {
             "()V"
         }
     .end annotation
 
-    .prologue
-    .line 150
+    .line 100
     iput-object p1, p0, Lru/freedgi/moscow/transit/UpdateManager$3;->val$activity:Landroid/app/Activity;
-
-    iput-object p2, p0, Lru/freedgi/moscow/transit/UpdateManager$3;->val$url:Ljava/lang/String;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
@@ -45,18 +40,25 @@
 
 
 # virtual methods
-.method public onClick(Landroid/content/DialogInterface;I)V
-    .registers 5
+.method public run()V
+    .registers 3
 
-    .prologue
-    .line 152
+    .line 102
     iget-object v0, p0, Lru/freedgi/moscow/transit/UpdateManager$3;->val$activity:Landroid/app/Activity;
 
-    iget-object v1, p0, Lru/freedgi/moscow/transit/UpdateManager$3;->val$url:Ljava/lang/String;
+    invoke-virtual {v0}, Landroid/app/Activity;->isFinishing()Z
 
-    # invokes: Lru/freedgi/moscow/transit/UpdateManager;->startDownload(Landroid/app/Activity;Ljava/lang/String;)V
-    invoke-static {v0, v1}, Lru/freedgi/moscow/transit/UpdateManager;->access$400(Landroid/app/Activity;Ljava/lang/String;)V
+    move-result v0
 
-    .line 153
+    if-nez v0, :cond_e
+
+    .line 103
+    iget-object v0, p0, Lru/freedgi/moscow/transit/UpdateManager$3;->val$activity:Landroid/app/Activity;
+
+    const/4 v1, 0x1
+
+    invoke-static {v0, v1}, Lru/freedgi/moscow/transit/UpdateManager;->checkForUpdates(Landroid/app/Activity;Z)V
+
+    :cond_e
     return-void
 .end method

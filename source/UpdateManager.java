@@ -9,6 +9,7 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.database.Cursor;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
@@ -25,62 +26,124 @@ import android.widget.Toast;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.File;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.security.MessageDigest;
+import java.util.Locale;
 
 public final class UpdateManager {
 
-    public static final String VERSION_NAME = "4.1";
-    public static final int VERSION_CODE = 41;
+    public static final String VERSION_NAME = "4.2";
+    public static final int VERSION_CODE = 42;
     public static final String AUTHOR = "Павлов Роман";
 
     private static final String MANIFEST_URL =
             "https://raw.githubusercontent.com/s0kkia/Transport-Moscow/main/version.json";
     private static final String APK_MIME = "application/vnd.android.package-archive";
+    private static final String APK_URL_PREFIX =
+            "https://github.com/s0kkia/Transport-Moscow/releases/download/";
     private static final String PREFS = "transit_update";
     private static final String KEY_LAST_CHECK = "last_check";
+    private static final String KEY_PENDING_URL = "pending_url";
+    private static final String KEY_PENDING_VERSION = "pending_version";
+    private static final String KEY_PENDING_SHA = "pending_sha";
+    private static final String KEY_DOWNLOAD_ID = "download_id";
+    private static final String KEY_DOWNLOAD_SHA = "download_sha";
+    private static final long CHECK_INTERVAL_MS = 6L * 60L * 60L * 1000L;
+
+    private static final Object CHECK_LOCK = new Object();
+    private static boolean checking = false;
+    private static boolean permissionDialogShowing = false;
+    private static UpdateReceiver activeReceiver = null;
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     private UpdateManager() {
     }
 
+    public static void onResume(final Activity activity) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            MAIN.post(new Runnable() {
+                public void run() {
+                    onResume(activity);
+                }
+            });
+            return;
+        }
+        if (activity.isFinishing()) {
+            return;
+        }
+        if (resumePending(activity) || resumeStoredDownload(activity, true)) {
+            return;
+        }
+        checkOnStart(activity);
+    }
+
     public static void checkOnStart(final Activity activity) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            MAIN.post(new Runnable() {
+                public void run() {
+                    checkOnStart(activity);
+                }
+            });
+            return;
+        }
         SharedPreferences sp = activity.getSharedPreferences(PREFS, 0);
-        long last = sp.getLong(KEY_LAST_CHECK, 0L);
         long now = System.currentTimeMillis();
-        if (now - last < 6L * 60L * 60L * 1000L) {
+        if (now - sp.getLong(KEY_LAST_CHECK, 0L) < CHECK_INTERVAL_MS) {
             return;
         }
         sp.edit().putLong(KEY_LAST_CHECK, now).apply();
-        new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+        MAIN.postDelayed(new Runnable() {
             public void run() {
-                checkForUpdates(activity, true);
+                if (!activity.isFinishing()) {
+                    checkForUpdates(activity, true);
+                }
             }
-        }, 2500L);
+        }, 1200L);
     }
 
     public static void checkForUpdates(final Activity activity, final boolean silent) {
-        new Thread(new Runnable() {
+        synchronized (CHECK_LOCK) {
+            if (checking) {
+                if (!silent) {
+                    toastUi(activity, "Проверка обновлений уже идёт…");
+                }
+                return;
+            }
+            checking = true;
+        }
+        SharedPreferences sp = activity.getSharedPreferences(PREFS, 0);
+        sp.edit().putLong(KEY_LAST_CHECK, System.currentTimeMillis()).apply();
+        final boolean manual = !silent;
+        Thread worker = new Thread(new Runnable() {
             public void run() {
                 JSONObject result = null;
                 String error = null;
                 try {
-                    result = fetchJson(MANIFEST_URL);
+                    result = fetchJson(MANIFEST_URL + "?t=" + System.currentTimeMillis());
                 } catch (Exception e) {
                     error = e.getMessage();
+                    if (error == null || error.length() == 0) {
+                        error = e.getClass().getSimpleName();
+                    }
                 }
                 final JSONObject obj = result;
                 final String err = error;
                 activity.runOnUiThread(new Runnable() {
                     public void run() {
+                        synchronized (CHECK_LOCK) {
+                            checking = false;
+                        }
                         if (activity.isFinishing()) {
                             return;
                         }
                         if (obj == null) {
-                            if (!silent) {
-                                toast(activity, "Не удалось проверить обновления"
-                                        + (err != null ? ": " + err : ""));
+                            if (manual) {
+                                toast(activity, "Не удалось проверить обновления: " + err);
                             }
                             return;
                         }
@@ -89,22 +152,46 @@ public final class UpdateManager {
                             String remoteName = obj.optString("versionName",
                                     obj.optString("version", ""));
                             String url = obj.optString("url", "");
+                            String sha = obj.optString("sha256", "");
                             String changelog = obj.optString("changelog", "");
                             int current = currentVersionCode(activity);
-                            if (remoteCode > current && url.length() > 0) {
-                                showUpdateDialog(activity, remoteName, changelog, url);
-                            } else if (!silent) {
+                            if (remoteCode > current) {
+                                if (!isAllowedUrl(url) || !isValidSha(sha)) {
+                                    if (manual) {
+                                        toast(activity,
+                                                "В данных обновления не хватает ссылки или SHA-256");
+                                    }
+                                    return;
+                                }
+                                if (silent) {
+                                    showUpdateDialog(activity, remoteName, changelog, url, sha);
+                                } else {
+                                    toast(activity, "Найдено обновление " + remoteName
+                                            + ". Скачиваем…");
+                                    startDownload(activity, url, remoteName, sha);
+                                }
+                            } else if (manual) {
                                 toast(activity, "У вас последняя версия " + VERSION_NAME);
                             }
                         } catch (Exception e) {
-                            if (!silent) {
+                            if (manual) {
                                 toast(activity, "Ошибка проверки обновления: " + e.getMessage());
                             }
                         }
                     }
                 });
             }
-        }, "metro-update-check").start();
+        }, "metro-update-check");
+        try {
+            worker.start();
+        } catch (Exception e) {
+            synchronized (CHECK_LOCK) {
+                checking = false;
+            }
+            if (manual) {
+                toastUi(activity, "Не удалось запустить проверку обновлений");
+            }
+        }
     }
 
     private static JSONObject fetchJson(String urlStr) throws Exception {
@@ -114,15 +201,28 @@ public final class UpdateManager {
         c.setRequestProperty("User-Agent", "Transport-Moscow-Android");
         c.setRequestProperty("Cache-Control", "no-cache");
         int code = c.getResponseCode();
-        InputStream in = (code >= 200 && code < 300) ? c.getInputStream() : c.getErrorStream();
-        StringBuilder sb = new StringBuilder();
-        BufferedReader r = new BufferedReader(new InputStreamReader(in, "UTF-8"));
-        String line;
-        while ((line = r.readLine()) != null) {
-            sb.append(line);
+        if (code < 200 || code >= 300) {
+            c.disconnect();
+            throw new IOException("HTTP " + code);
         }
-        r.close();
-        c.disconnect();
+        InputStream in = c.getInputStream();
+        StringBuilder sb = new StringBuilder();
+        try {
+            BufferedReader r = new BufferedReader(new InputStreamReader(in, "UTF-8"));
+            String line;
+            while ((line = r.readLine()) != null) {
+                sb.append(line);
+                if (sb.length() > 65536) {
+                    throw new IOException("Ответ сервера слишком большой");
+                }
+            }
+        } finally {
+            try {
+                in.close();
+            } catch (Exception ignored) {
+            }
+            c.disconnect();
+        }
         return new JSONObject(sb.toString());
     }
 
@@ -135,70 +235,382 @@ public final class UpdateManager {
         }
     }
 
+    private static boolean isAllowedUrl(String url) {
+        return url != null && url.startsWith(APK_URL_PREFIX) && url.endsWith(".apk");
+    }
+
+    private static boolean isValidSha(String sha) {
+        if (sha == null || sha.length() != 64) {
+            return false;
+        }
+        for (int i = 0; i < sha.length(); i++) {
+            char ch = sha.charAt(i);
+            boolean hex = (ch >= '0' && ch <= '9')
+                    || (ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F');
+            if (!hex) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private static void showUpdateDialog(final Activity activity, String version,
-                                         String changelog, final String url) {
+                                         String changelog, final String url,
+                                         final String sha) {
         StringBuilder msg = new StringBuilder();
         msg.append("Доступна новая версия ").append(version).append(".\n\n");
         if (changelog != null && changelog.length() > 0) {
             msg.append(changelog).append("\n\n");
         }
-        msg.append("Нажмите «Обновить сейчас» — приложение скачает новую версию "
-                + "и откроет установщик. Останется только подтвердить установку.");
+        msg.append("Нажмите «Обновить сейчас» — приложение скачает новую версию, "
+                + "проверит SHA-256 и откроет установщик. Останется подтвердить установку.");
         new AlertDialog.Builder(activity)
                 .setTitle("Обновление приложения")
                 .setMessage(msg.toString())
                 .setPositiveButton("Обновить сейчас", new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface dialog, int which) {
-                        startDownload(activity, url);
+                        startDownload(activity, url, version, sha);
                     }
                 })
                 .setNegativeButton("Позже", null)
                 .show();
     }
 
-    private static void startDownload(final Activity activity, final String url) {
+    private static void startDownload(final Activity activity, final String url,
+                                      final String version, final String sha) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            MAIN.post(new Runnable() {
+                public void run() {
+                    startDownload(activity, url, version, sha);
+                }
+            });
+            return;
+        }
+        if (activity.isFinishing()) {
+            return;
+        }
+        if (!isAllowedUrl(url) || !isValidSha(sha)) {
+            clearPending(activity);
+            toast(activity, "Некорректные данные обновления");
+            return;
+        }
+        if (!canRequestPackageInstalls(activity)) {
+            savePending(activity, url, version, sha);
+            showPermissionDialog(activity);
+            return;
+        }
         try {
-            if (Build.VERSION.SDK_INT >= 26
-                    && !activity.getPackageManager().canRequestPackageInstalls()) {
-                new AlertDialog.Builder(activity)
-                        .setTitle("Разрешите установку")
-                        .setMessage("Чтобы обновлять приложение, разрешите установку "
-                                + "из этого источника, затем нажмите «Проверить обновление» ещё раз.")
-                        .setPositiveButton("Открыть настройки",
-                                new DialogInterface.OnClickListener() {
-                                    public void onClick(DialogInterface dialog, int which) {
-                                        Intent i = new Intent(
-                                                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                                                Uri.parse("package:" + activity.getPackageName()));
-                                        activity.startActivity(i);
-                                    }
-                                })
-                        .setNegativeButton("Отмена", null)
-                        .show();
-                return;
-            }
             DownloadManager dm = (DownloadManager) activity
                     .getSystemService(Context.DOWNLOAD_SERVICE);
-            String fileName = "Transport-Moscow-update.apk";
+            if (dm == null) {
+                toast(activity, "Служба загрузки недоступна");
+                return;
+            }
+            SharedPreferences sp = activity.getSharedPreferences(PREFS, 0);
+            long existing = sp.getLong(KEY_DOWNLOAD_ID, -1L);
+            if (existing > 0L) {
+                int status = downloadStatus(dm, existing);
+                if (status == DownloadManager.STATUS_RUNNING
+                        || status == DownloadManager.STATUS_PENDING) {
+                    registerDownloadReceiver(activity, existing);
+                    toast(activity, "Обновление уже скачивается…");
+                    return;
+                }
+                if (status == DownloadManager.STATUS_SUCCESSFUL) {
+                    finishDownload(activity, existing);
+                    return;
+                }
+                clearDownload(activity);
+            }
+            String safeVersion = version == null || version.length() == 0
+                    ? "update" : version.replaceAll("[^A-Za-z0-9._-]", "_");
+            String fileName = "Transport-Moscow-" + safeVersion + ".apk";
             DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
-            request.setTitle("Москва Транспорт");
-            request.setDescription("Загрузка обновления...");
+            request.setTitle("Москва Транспорт " + version);
+            request.setDescription("Загрузка обновления…");
             request.setMimeType(APK_MIME);
             request.setNotificationVisibility(
                     DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            request.setAllowedOverMetered(true);
+            request.setAllowedOverRoaming(false);
             request.setDestinationInExternalFilesDir(activity,
                     Environment.DIRECTORY_DOWNLOADS, fileName);
+            File dir = activity.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+            if (dir != null) {
+                File stale = new File(dir, fileName);
+                if (stale.exists()) {
+                    stale.delete();
+                }
+            }
             long id = dm.enqueue(request);
-            UpdateReceiver receiver = new UpdateReceiver(activity, id);
-            IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
+            sp.edit().putLong(KEY_DOWNLOAD_ID, id)
+                    .putString(KEY_DOWNLOAD_SHA, sha.toLowerCase(Locale.US)).apply();
+            clearPending(activity);
+            registerDownloadReceiver(activity, id);
+            toast(activity, "Загрузка обновления началась…");
+        } catch (Exception e) {
+            clearPending(activity);
+            toast(activity, "Не удалось начать загрузку: " + e.getMessage());
+        }
+    }
+
+    private static boolean resumePending(Activity activity) {
+        SharedPreferences sp = activity.getSharedPreferences(PREFS, 0);
+        String url = sp.getString(KEY_PENDING_URL, "");
+        String version = sp.getString(KEY_PENDING_VERSION, "");
+        String sha = sp.getString(KEY_PENDING_SHA, "");
+        if (url.length() == 0 && version.length() == 0 && sha.length() == 0) {
+            return false;
+        }
+        if (!isAllowedUrl(url) || !isValidSha(sha)) {
+            clearPending(activity);
+            return false;
+        }
+        if (canRequestPackageInstalls(activity)) {
+            startDownload(activity, url, version, sha);
+        }
+        return true;
+    }
+
+    private static boolean resumeStoredDownload(Activity activity, boolean notify) {
+        SharedPreferences sp = activity.getSharedPreferences(PREFS, 0);
+        long id = sp.getLong(KEY_DOWNLOAD_ID, -1L);
+        if (id <= 0L) {
+            return false;
+        }
+        DownloadManager dm = (DownloadManager) activity
+                .getSystemService(Context.DOWNLOAD_SERVICE);
+        if (dm == null) {
+            return false;
+        }
+        int status = downloadStatus(dm, id);
+        if (status == -1) {
+            clearDownload(activity);
+            return false;
+        }
+        if (status == DownloadManager.STATUS_SUCCESSFUL) {
+            finishDownload(activity, id);
+            return true;
+        }
+        if (status == DownloadManager.STATUS_FAILED) {
+            clearDownload(activity);
+            if (notify) {
+                toast(activity, "Не удалось скачать обновление. Попробуйте ещё раз.");
+            }
+            return true;
+        }
+        registerDownloadReceiver(activity, id);
+        return true;
+    }
+
+    private static int downloadStatus(DownloadManager dm, long id) {
+        Cursor c = null;
+        try {
+            c = dm.query(new DownloadManager.Query().setFilterById(id));
+            if (c == null || !c.moveToFirst()) {
+                return -1;
+            }
+            int idx = c.getColumnIndex(DownloadManager.COLUMN_STATUS);
+            return idx >= 0 ? c.getInt(idx) : -1;
+        } catch (Exception e) {
+            return -1;
+        } finally {
+            if (c != null) {
+                c.close();
+            }
+        }
+    }
+
+    private static void onDownloadComplete(Activity activity, long id) {
+        SharedPreferences sp = activity.getSharedPreferences(PREFS, 0);
+        if (sp.getLong(KEY_DOWNLOAD_ID, -1L) != id) {
+            return;
+        }
+        DownloadManager dm = (DownloadManager) activity
+                .getSystemService(Context.DOWNLOAD_SERVICE);
+        if (dm == null) {
+            clearDownload(activity);
+            return;
+        }
+        int status = downloadStatus(dm, id);
+        if (status == DownloadManager.STATUS_SUCCESSFUL) {
+            finishDownload(activity, id);
+            return;
+        }
+        clearDownload(activity);
+        if (status == DownloadManager.STATUS_FAILED) {
+            toast(activity, "Не удалось скачать обновление. Попробуйте ещё раз.");
+        } else {
+            toast(activity, "Загрузка обновления прервана. Попробуйте ещё раз.");
+        }
+    }
+
+    private static void finishDownload(Activity activity, long id) {
+        SharedPreferences sp = activity.getSharedPreferences(PREFS, 0);
+        String expected = sp.getString(KEY_DOWNLOAD_SHA, "");
+        DownloadManager dm = (DownloadManager) activity
+                .getSystemService(Context.DOWNLOAD_SERVICE);
+        if (dm == null) {
+            clearDownload(activity);
+            return;
+        }
+        Uri uri = dm.getUriForDownloadedFile(id);
+        if (uri == null || !isValidSha(expected)) {
+            clearDownload(activity);
+            toast(activity, "Не удалось получить файл обновления. Попробуйте ещё раз.");
+            return;
+        }
+        String actual = sha256(activity, uri);
+        if (actual == null || !actual.equalsIgnoreCase(expected)) {
+            try {
+                dm.remove(id);
+            } catch (Exception ignored) {
+            }
+            clearDownload(activity);
+            toast(activity, "Файл обновления повреждён. Попробуйте ещё раз.");
+            return;
+        }
+        clearDownload(activity);
+        Intent install = new Intent(Intent.ACTION_VIEW);
+        install.setDataAndType(uri, APK_MIME);
+        install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                | Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            activity.startActivity(install);
+            toast(activity, "Обновление проверено. Подтвердите установку.");
+        } catch (Exception e) {
+            toast(activity, "Откройте скачанный файл вручную в папке Загрузки.");
+        }
+    }
+
+    private static String sha256(Context context, Uri uri) {
+        InputStream in = null;
+        try {
+            in = context.getContentResolver().openInputStream(uri);
+            if (in == null) {
+                return null;
+            }
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) != -1) {
+                md.update(buf, 0, n);
+            }
+            byte[] digest = md.digest();
+            StringBuilder sb = new StringBuilder(digest.length * 2);
+            for (int i = 0; i < digest.length; i++) {
+                int b = digest[i] & 0xff;
+                if (b < 16) {
+                    sb.append('0');
+                }
+                sb.append(Integer.toHexString(b));
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (in != null) {
+                try {
+                    in.close();
+                } catch (Exception ignored) {
+                }
+            }
+        }
+    }
+
+    private static boolean canRequestPackageInstalls(Activity activity) {
+        return Build.VERSION.SDK_INT < 26
+                || activity.getPackageManager().canRequestPackageInstalls();
+    }
+
+    private static void savePending(Activity activity, String url,
+                                    String version, String sha) {
+        activity.getSharedPreferences(PREFS, 0).edit()
+                .putString(KEY_PENDING_URL, url)
+                .putString(KEY_PENDING_VERSION, version)
+                .putString(KEY_PENDING_SHA, sha.toLowerCase(Locale.US))
+                .apply();
+    }
+
+    private static void clearPending(Activity activity) {
+        activity.getSharedPreferences(PREFS, 0).edit()
+                .remove(KEY_PENDING_URL)
+                .remove(KEY_PENDING_VERSION)
+                .remove(KEY_PENDING_SHA)
+                .apply();
+    }
+
+    private static void clearDownload(Activity activity) {
+        activity.getSharedPreferences(PREFS, 0).edit()
+                .remove(KEY_DOWNLOAD_ID)
+                .remove(KEY_DOWNLOAD_SHA)
+                .apply();
+    }
+
+    private static void showPermissionDialog(final Activity activity) {
+        if (permissionDialogShowing) {
+            return;
+        }
+        permissionDialogShowing = true;
+        new AlertDialog.Builder(activity)
+                .setTitle("Разрешите установку обновления")
+                .setMessage("Android должен разрешить установку обновлений из этого "
+                        + "приложения. Включите разрешение и вернитесь — загрузка "
+                        + "начнётся автоматически.")
+                .setPositiveButton("Открыть настройки",
+                        new DialogInterface.OnClickListener() {
+                            public void onClick(DialogInterface dialog, int which) {
+                                permissionDialogShowing = false;
+                                try {
+                                    Intent i = new Intent(
+                                            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                            Uri.parse("package:" + activity.getPackageName()));
+                                    activity.startActivity(i);
+                                } catch (Exception e) {
+                                    clearPending(activity);
+                                    toast(activity,
+                                            "Не удалось открыть настройки. Разрешите "
+                                                    + "установку вручную.");
+                                }
+                            }
+                        })
+                .setNegativeButton("Отмена", new DialogInterface.OnClickListener() {
+                    public void onClick(DialogInterface dialog, int which) {
+                        permissionDialogShowing = false;
+                        clearPending(activity);
+                    }
+                })
+                .setOnCancelListener(new DialogInterface.OnCancelListener() {
+                    public void onCancel(DialogInterface dialog) {
+                        permissionDialogShowing = false;
+                        clearPending(activity);
+                    }
+                })
+                .show();
+    }
+
+    private static void registerDownloadReceiver(Activity activity, long id) {
+        unregisterActiveReceiver();
+        UpdateReceiver receiver = new UpdateReceiver(activity, id);
+        IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
+        try {
             if (Build.VERSION.SDK_INT >= 33) {
                 activity.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED);
             } else {
                 activity.registerReceiver(receiver, filter);
             }
-            toast(activity, "Загрузка обновления началась...");
+            activeReceiver = receiver;
         } catch (Exception e) {
-            toast(activity, "Не удалось начать загрузку: " + e.getMessage());
+            activeReceiver = null;
+            toast(activity, "Не удалось отследить загрузку. Проверьте уведомления.");
+        }
+    }
+
+    private static void unregisterActiveReceiver() {
+        UpdateReceiver receiver = activeReceiver;
+        activeReceiver = null;
+        if (receiver != null) {
+            receiver.unregisterQuietly();
         }
     }
 
@@ -213,7 +625,7 @@ public final class UpdateManager {
         new AlertDialog.Builder(activity)
                 .setTitle("О программе")
                 .setMessage(msg)
-                .setPositiveButton("Проверить обновление",
+                .setPositiveButton("Проверить обновления",
                         new DialogInterface.OnClickListener() {
                             public void onClick(DialogInterface dialog, int which) {
                                 checkForUpdates(activity, false);
@@ -230,7 +642,7 @@ public final class UpdateManager {
                 showAbout(activity);
             }
         });
-        TextView check = menuRow(activity, "Проверить обновление");
+        TextView check = menuRow(activity, "Проверить обновления");
         check.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 checkForUpdates(activity, false);
@@ -277,6 +689,14 @@ public final class UpdateManager {
         Toast.makeText(context, text, Toast.LENGTH_SHORT).show();
     }
 
+    private static void toastUi(final Activity activity, final String text) {
+        activity.runOnUiThread(new Runnable() {
+            public void run() {
+                Toast.makeText(activity, text, Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
     static final class UpdateReceiver extends BroadcastReceiver {
         private final Activity activity;
         private final long downloadId;
@@ -291,25 +711,19 @@ public final class UpdateManager {
             if (id != downloadId) {
                 return;
             }
+            unregisterQuietly();
+            if (activeReceiver == this) {
+                activeReceiver = null;
+            }
+            if (!activity.isFinishing()) {
+                onDownloadComplete(activity, downloadId);
+            }
+        }
+
+        void unregisterQuietly() {
             try {
                 activity.unregisterReceiver(this);
             } catch (Exception ignored) {
-            }
-            DownloadManager dm = (DownloadManager) activity
-                    .getSystemService(Context.DOWNLOAD_SERVICE);
-            Uri uri = dm.getUriForDownloadedFile(downloadId);
-            if (uri == null) {
-                toast(activity, "Не удалось скачать обновление. Попробуйте ещё раз.");
-                return;
-            }
-            Intent install = new Intent(Intent.ACTION_VIEW);
-            install.setDataAndType(uri, APK_MIME);
-            install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
-                    | Intent.FLAG_ACTIVITY_NEW_TASK);
-            try {
-                activity.startActivity(install);
-            } catch (Exception e) {
-                toast(activity, "Откройте скачанный файл вручную в папке Загрузки.");
             }
         }
     }

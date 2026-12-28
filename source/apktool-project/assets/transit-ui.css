@@ -1,12 +1,10 @@
 /* Слой метро: точки станций, схема линий, подписи */
 .mstation-icon{background:none;border:none}
 .mstation-wrap{width:28px;height:28px;display:flex;align-items:center;justify-content:center}
-.mstation-dot{width:22px;height:22px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 0 0 3px rgba(11,18,32,.72),0 3px 10px rgba(0,0,0,.65);box-sizing:border-box}
+.mstation-dot{width:var(--mstation-size,22px);height:var(--mstation-size,22px);border-radius:50%;border:var(--mstation-border,2.5px) solid #fff;box-shadow:0 0 0 var(--mstation-ring,3px) rgba(11,18,32,.72),0 3px 10px rgba(0,0,0,.65);box-sizing:border-box}
 .metro-mode .leaflet-tile-pane{display:none}
 #map.metro-mode{background:#070d18}
-.metro-mode .mstation-dot{width:11px;height:11px;border-width:1.5px;box-shadow:0 0 0 2px rgba(11,18,32,.68)}
-.metro-mode.mz-mid .mstation-dot{width:16px;height:16px;border-width:2px}
-.metro-mode.mz-high .mstation-dot{width:20px;height:20px;border-width:2.5px}
+.metro-mode .mstation-dot{box-shadow:0 0 0 var(--mstation-ring,2px) rgba(11,18,32,.68),0 3px 10px rgba(0,0,0,.65)}
 .leaflet-tooltip.mstation-label{display:none !important;background:#0b1220;color:#e6edf7;border:1px solid #334155;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.5);padding:2px 6px;font-size:10.5px;font-weight:600;white-space:nowrap}
 .metro-mode .leaflet-tooltip.mstation-label{display:block !important}
 .metro-mode.mz-low .leaflet-tooltip.mstation-label,.metro-mode.mz-mid .leaflet-tooltip.mstation-label{display:none !important}
@@ -101,6 +99,6 @@ body.pickMode #map{cursor:crosshair}
 .route-pin.a{background:#3b82f6}
 .route-pin.b{background:#f43f5e}
 
-.stopRouteBtn{width:100%;margin-top:12px;padding:11px 12px;border:none;border-radius:12px;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;font-size:13.5px;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(37,99,235,.28)}
-.stopRouteBtn:active{transform:scale(.98)}
+.stopRouteBtn{width:100%;margin:0 0 12px;padding:11px 12px;border:none;border-radius:12px;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;font-size:13.5px;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(37,99,235,.28)}
 .stopRouteBtn[hidden]{display:none}
+.stopRouteBtn:active{transform:scale(.98)}

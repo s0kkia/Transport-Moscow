@@ -1,5 +1,5 @@
-const APP_VERSION_NAME = '4.1';
-const APP_VERSION_CODE = 41;
+const APP_VERSION_NAME = '4.2';
+const APP_VERSION_CODE = 42;
 const UPDATE_MANIFEST = 'https://raw.githubusercontent.com/s0kkia/Transport-Moscow/main/version.json';
 const UPDATE_PAGE = 'https://github.com/s0kkia/Transport-Moscow';
 const STOPS_URL = 'data/stops.json';
@@ -168,7 +168,7 @@ $('vehToggle').addEventListener('click', () => {
 $('locBtn').addEventListener('click', locate);
 $('geoBtn').addEventListener('click', locate);
 $('favBtn').addEventListener('click', () => { if (selectedStopId) toggleFav(selectedStopId); });
-$('checkUpdateBtn').addEventListener('click', checkForUpdates);
+document.querySelectorAll('.js-check-update').forEach(b => b.addEventListener('click', checkForUpdates));
 
 function openHelp(){
   const o = $('helpOverlay'); if (!o || !o.hidden) return;
@@ -187,6 +187,13 @@ if ($('helpClose')) $('helpClose').addEventListener('click', closeHelp);
 if ($('helpOverlay')) $('helpOverlay').addEventListener('click', e => { if (e.target === $('helpOverlay')) closeHelp(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeHelp(); });
 
+let updateCheckBusy = false;
+function setUpdateButtonsBusy(busy){
+  document.querySelectorAll('.js-check-update').forEach(b => {
+    if (busy){ b.dataset.label = b.textContent; b.textContent = 'Проверяем обновления…'; b.disabled = true; }
+    else { b.textContent = b.dataset.label || b.textContent; b.disabled = false; }
+  });
+}
 function checkForUpdates(){
   if (window.AndroidBridge && typeof window.AndroidBridge.checkUpdate === 'function'){
     toast('Проверяем обновления…');
@@ -194,18 +201,23 @@ function checkForUpdates(){
     catch(e){ toast('Не удалось проверить обновление'); }
     return;
   }
+  if (updateCheckBusy) return;
+  updateCheckBusy = true;
+  setUpdateButtonsBusy(true);
   toast('Проверяем обновления…');
-  fetchJson(UPDATE_MANIFEST, 8000)
+  fetchJson(UPDATE_MANIFEST + '?t=' + Date.now(), 8000)
     .then(v => {
       const rc = parseInt(v.versionCode, 10) || 0;
       const rn = v.versionName || v.version || '';
-      if (rc > APP_VERSION_CODE && v.url){
-        if (confirm('Доступна версия ' + rn + '. Скачать обновление?')) window.open(v.url, '_blank');
+      if (rc > APP_VERSION_CODE && v.url && /^https:\/\//.test(v.url)){
+        toast('Доступна версия ' + rn + '. Открываем загрузку…');
+        window.open(v.url, '_blank');
       } else {
         toast('У вас последняя версия ' + APP_VERSION_NAME);
       }
     })
-    .catch(() => toast('Не удалось проверить обновления. Откройте ' + UPDATE_PAGE));
+    .catch(() => toast('Не удалось проверить обновления. Откройте ' + UPDATE_PAGE))
+    .finally(() => { updateCheckBusy = false; setUpdateButtonsBusy(false); });
 }
 
 function status(msg){ $('status').textContent = msg; }

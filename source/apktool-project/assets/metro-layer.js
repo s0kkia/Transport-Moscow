@@ -80,9 +80,16 @@
     });
     return marker;
   }
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
   function updateZoomClasses() {
     if (!mapRef) return;
-    var c = mapRef.getContainer(), z = mapRef.getZoom();
+    var c = mapRef.getContainer(), z = mapRef.getZoom(), zc = clamp(z, 8, 20);
+    var metro = mode === 'metro';
+    var size = metro ? (5 + (zc - 8) * 1.9) : (5.5 + (zc - 8) * 2.2);
+    size = clamp(size, metro ? 6 : 6.5, metro ? 20 : 23);
+    c.style.setProperty('--mstation-size', size.toFixed(2) + 'px');
+    c.style.setProperty('--mstation-border', clamp(size * 0.13, 1, 2.5).toFixed(2) + 'px');
+    c.style.setProperty('--mstation-ring', clamp(size * 0.12, 1, 3).toFixed(2) + 'px');
     c.classList.toggle('mz-low', z < 11);
     c.classList.toggle('mz-mid', z >= 11 && z < 12);
     c.classList.toggle('mz-high', z >= 12);
@@ -128,7 +135,7 @@
       stationsLayer.addLayer(marker);
     });
     stationsLayer.addTo(mapRef);
-    mapRef.on('zoomend', updateZoomClasses);
+    mapRef.on('zoom zoomend', updateZoomClasses);
     updateZoomClasses();
     return root.MetroLayer;
   }
