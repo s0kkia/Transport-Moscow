@@ -32,7 +32,7 @@ async def run(base_url, shot_dir=None):
         ok('data-surface', data['surfaceRoutes'] == 923, str(data))
         ok('data-metro', data['metroStations'] == 239, str(data))
         ok('modules', data['router'] == 'object' and data['routeUI'] == 'object', str(data))
-        ok('app-version', data['version'] == '4.3', str(data))
+        ok('app-version', data['version'] == '4.4', str(data))
         ok('station-dots', await page.locator('.mstation-dot').count() == 239)
         ok('surface-mode-initial', 'metro-mode' not in (await page.locator('#map').get_attribute('class')))
         ok('nearbar-visible-initial', await page.locator('#nearBar').is_visible())
@@ -86,6 +86,32 @@ async def run(base_url, shot_dir=None):
         ok('route-legs', await page.locator('.rleg').count() == 3, str(await page.locator('.rleg').count()))
         ok('route-lines', await page.locator('.leaflet-overlay-pane path').count() >= 4)
         ok('metro-highlight', await page.locator('.route-metro-core').count() >= 1 and await page.locator('.route-metro-hatch').count() >= 1)
+        metro_geom = await page.evaluate('''() => {
+            const net = TransitRouter.createNetwork({stops: STOPS_DATA, metro: METRO_DATA, surface: SURFACE_GRAPH});
+            const a = METRO_DATA.stations.find(s => s.n === 'Бабушкинская');
+            const b = METRO_DATA.stations.find(s => s.n === 'Ботанический сад');
+            if (!a || !b) return {ok: false, why: 'stations'};
+            const r = TransitRouter.findRoute(net, [a.y, a.x], [b.y, b.x], {directWalkMaxM: 0});
+            const leg = r && (r.legs || []).find(l => l.kind === 'metro' && l.lineId === '6');
+            if (!leg) return {ok: false, why: 'leg'};
+            const line = METRO_DATA.lines.find(l => l.id === '6'), segs = line ? (line.segs || []) : [];
+            const distToLine = (lat, lon) => {
+                let best = Infinity, cos = Math.cos(lat * Math.PI / 180);
+                for (const seg of segs) for (let i = 0; i < seg.length - 1; i++) {
+                    const p = seg[i], q = seg[i + 1];
+                    const ax = p[0] * cos, ay = p[1], bx = q[0] * cos, by = q[1], px = lon * cos, py = lat;
+                    const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+                    const t = l2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l2)) : 0;
+                    best = Math.min(best, Math.hypot(px - (ax + dx * t), py - (ay + dy * t)) * 111320);
+                }
+                return best;
+            };
+            const coords = leg.coords || [], dev = coords.map(c => distToLine(c[0], c[1]));
+            return {ok: true, line: leg.lineId, n: coords.length, stations: (leg.stations || []).length,
+                    maxDev: Math.max(...dev), start: coords[0], end: coords[coords.length - 1],
+                    startStation: [a.y, a.x], endStation: [b.y, b.x]};
+        }''')
+        ok('metro-route-follows-line', metro_geom['ok'] and metro_geom['line'] == '6' and metro_geom['n'] > metro_geom['stations'] + 3 and metro_geom['maxDev'] < 15 and abs(metro_geom['start'][0] - metro_geom['startStation'][0]) < 1e-6 and abs(metro_geom['end'][1] - metro_geom['endStation'][1]) < 1e-6, str(metro_geom))
         walk_info = await page.evaluate('''() => {
             const r = RouteUI.getLastRoute();
             return (r ? r.legs : []).filter(l => l.kind === 'walk').map(l => ({

@@ -1,7 +1,7 @@
 {
-  "versionName": "4.3",
-  "versionCode": 43,
-  "url": "https://github.com/s0kkia/Transport-Moscow/releases/download/v4.3/Transport-Moscow-v4.3.apk",
-  "sha256": "4ced1bcc869bd21e0f3135728d4bf6d91cdd37fe6e720789fc2523c632e03ca2",
-  "changelog": "Кнопки «Место встречи» и «Проверить обновления» перенесены в самый низ главного меню. При открытии остановки сразу видны расписание и кнопка «Начать маршрут отсюда»."
+  "versionName": "4.4",
+  "versionCode": 44,
+  "url": "https://github.com/s0kkia/Transport-Moscow/releases/download/v4.4/Transport-Moscow-v4.4.apk",
+  "sha256": "57d213e5091d5dd2a27a4f208a32eb8c6d3b18ac595f46defa6b7b0fd1b3e516",
+  "changelog": "Исправлено отображение маршрута в метро: линия маршрута теперь повторяет изгибы линии метро между станциями, включая кольцевые линии."
 }

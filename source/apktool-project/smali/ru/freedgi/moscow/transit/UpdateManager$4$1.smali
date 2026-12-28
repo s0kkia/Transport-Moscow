@@ -306,7 +306,7 @@
 
     iget-object v0, v0, Lru/freedgi/moscow/transit/UpdateManager$4;->val$activity:Landroid/app/Activity;
 
-    const-string v1, "\u0423 \u0432\u0430\u0441 \u043f\u043e\u0441\u043b\u0435\u0434\u043d\u044f\u044f \u0432\u0435\u0440\u0441\u0438\u044f 4.3"
+    const-string v1, "\u0423 \u0432\u0430\u0441 \u043f\u043e\u0441\u043b\u0435\u0434\u043d\u044f\u044f \u0432\u0435\u0440\u0441\u0438\u044f 4.4"
 
     # invokes: Lru/freedgi/moscow/transit/UpdateManager;->toast(Landroid/content/Context;Ljava/lang/String;)V
     invoke-static {v0, v1}, Lru/freedgi/moscow/transit/UpdateManager;->access$300(Landroid/content/Context;Ljava/lang/String;)V

@@ -89,6 +89,77 @@
     return out;
   }
 
+  function buildMetroProfile(line) {
+    var pts = [], segs = (line && line.segs) || [];
+    for (var si = 0; si < segs.length; si++) {
+      var seg = segs[si] || [];
+      for (var pi = 0; pi < seg.length; pi++) {
+        var p = seg[pi];
+        if (p && isFinite(p[0]) && isFinite(p[1])) appendCoord(pts, [Number(p[1]), Number(p[0])]);
+      }
+    }
+    if (pts.length < 2) return null;
+    var cum = [0];
+    for (var i = 1; i < pts.length; i++) cum.push(cum[i - 1] + haversine(pts[i - 1], pts[i]));
+    var total = cum[cum.length - 1];
+    if (!(total > 0)) return null;
+    var closed = pts.length > 2 && haversine(pts[0], pts[pts.length - 1]) < 1;
+    var stationDist = {};
+    (line.stops || []).forEach(function (st) {
+      var lat = Number(st.y), lon = Number(st.x), cos = Math.cos(lat * Math.PI / 180), best = null;
+      for (var j = 0; j < pts.length - 1; j++) {
+        var a = pts[j], b = pts[j + 1];
+        var ax = a[1] * cos, ay = a[0], bx = b[1] * cos, by = b[0], px = lon * cos, py = lat;
+        var dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+        var t = l2 > 1e-18 ? ((px - ax) * dx + (py - ay) * dy) / l2 : 0;
+        if (t < 0) t = 0; else if (t > 1) t = 1;
+        var qx = ax + dx * t, qy = ay + dy * t, d2 = (px - qx) * (px - qx) + (py - qy) * (py - qy);
+        if (!best || d2 < best.d2) best = { d2: d2, dist: cum[j] + (cum[j + 1] - cum[j]) * t };
+      }
+      if (best) stationDist[normName(st.n)] = best.dist;
+    });
+    return { pts: pts, cum: cum, total: total, closed: closed, stationDist: stationDist };
+  }
+  function metroPointAt(prof, dist) {
+    if (prof.closed) dist = ((dist % prof.total) + prof.total) % prof.total;
+    else if (dist < 0) dist = 0; else if (dist > prof.total) dist = prof.total;
+    var lo = 0, hi = prof.cum.length - 1;
+    while (lo + 1 < hi) {
+      var mid = (lo + hi) >> 1;
+      if (prof.cum[mid] <= dist) lo = mid; else hi = mid;
+    }
+    var span = prof.cum[hi] - prof.cum[lo], t = span > 0 ? (dist - prof.cum[lo]) / span : 0;
+    var a = prof.pts[lo], b = prof.pts[hi];
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  }
+  function sliceMetroLine(lineInfo, fromName, toName) {
+    var prof = lineInfo && lineInfo.profile;
+    if (!prof) return null;
+    var d0 = prof.stationDist[normName(fromName)], d1 = prof.stationDist[normName(toName)];
+    if (d0 == null || d1 == null) return null;
+    var delta = d1 - d0;
+    if (prof.closed) {
+      if (delta > prof.total / 2) delta -= prof.total;
+      else if (delta < -prof.total / 2) delta += prof.total;
+    }
+    if (Math.abs(delta) < 1e-6) return [metroPointAt(prof, d0)];
+    var s = d0, e = d0 + delta, mid = [], sh0 = prof.closed ? -1 : 0, sh1 = prof.closed ? 1 : 0;
+    for (var sh = sh0; sh <= sh1; sh++) {
+      for (var i = 0; i < prof.pts.length; i++) {
+        var cd = prof.cum[i] + sh * prof.total;
+        if (delta > 0 ? (cd > s + 1e-6 && cd < e - 1e-6) : (cd < s - 1e-6 && cd > e + 1e-6)) {
+          mid.push({ d: cd, p: prof.pts[i] });
+        }
+      }
+    }
+    mid.sort(function (a, b) { return delta > 0 ? a.d - b.d : b.d - a.d; });
+    var out = [];
+    appendCoord(out, metroPointAt(prof, d0));
+    for (var m = 0; m < mid.length; m++) appendCoord(out, mid[m].p);
+    appendCoord(out, metroPointAt(prof, e));
+    return out;
+  }
+
   /* ---------- построение сети ---------- */
   function createNetwork(data) {
     if (!data || !Array.isArray(data.stops) || !data.metro || !data.surface) {
@@ -116,7 +187,7 @@
     // ----- метро -----
     var linesById = {};
     lineList.forEach(function (l, li) {
-      linesById[l.id] = { id: l.id, name: l.name, color: l.color, stops: l.stops || [], index: li };
+      linesById[l.id] = { id: l.id, name: l.name, color: l.color, stops: l.stops || [], index: li, profile: buildMetroProfile(l) };
     });
     var stationByName = {}, stationNodes = {}, metroNodeByKey = new Map(), metroNodes = [], metroAdj = [];
     (metro.stations || []).forEach(function (st) {
@@ -311,7 +382,8 @@
     return { constants: CONST, routes: routes, paths: paths, linesById: linesById, stationByName: stationByName,
       stationNodes: stationNodes, metroAdj: metroAdj, metroNodes: metroNodes, worldBase: worldBase,
       stopCount: stopCount, stopId: stopId, stopName: stopName, sLat: sLat, sLon: sLon, surfAdj: surfAdj,
-      surfaceWalkEdges: surfaceWalkEdges, metroToStopEdges: metroToStopEdges, slicePathCoords: slicePathCoords };
+      surfaceWalkEdges: surfaceWalkEdges, metroToStopEdges: metroToStopEdges, slicePathCoords: slicePathCoords,
+      sliceMetroLine: sliceMetroLine };
   }
 
   function pointOf(p) {
@@ -510,12 +582,27 @@
         var st = net.stationByName[name] || {};
         return { name: name, lat: st.lat, lon: st.lon };
       });
-      leg.coords = [];
-      for (ms = 0; ms < leg.stations.length; ms++) {
-        var stn = leg.stations[ms];
-        if (isFinite(stn.lat) && isFinite(stn.lon)) leg.coords.push([stn.lat, stn.lon]);
-      }
       var line = net.linesById[leg.lineId] || {};
+      leg.coords = [];
+      for (ms = 0; ms + 1 < leg.stations.length; ms++) {
+        var sa = leg.stations[ms], sb = leg.stations[ms + 1];
+        if (!isFinite(sa.lat) || !isFinite(sa.lon) || !isFinite(sb.lat) || !isFinite(sb.lon)) continue;
+        var segPts = net.sliceMetroLine(line, sa.name, sb.name);
+        if (segPts && segPts.length >= 2) {
+          for (var sp = 0; sp < segPts.length; sp++) appendCoord(leg.coords, segPts[sp]);
+        } else {
+          appendCoord(leg.coords, [sa.lat, sa.lon]); appendCoord(leg.coords, [sb.lat, sb.lon]);
+        }
+      }
+      if (!leg.coords.length) {
+        for (ms = 0; ms < leg.stations.length; ms++) {
+          var stn = leg.stations[ms];
+          if (isFinite(stn.lat) && isFinite(stn.lon)) appendCoord(leg.coords, [stn.lat, stn.lon]);
+        }
+      }
+      var firstSt = leg.stations[0], lastSt = leg.stations[leg.stations.length - 1];
+      if (leg.coords.length && firstSt && isFinite(firstSt.lat) && isFinite(firstSt.lon)) leg.coords[0] = [firstSt.lat, firstSt.lon];
+      if (leg.coords.length && lastSt && isFinite(lastSt.lat) && isFinite(lastSt.lon)) leg.coords[leg.coords.length - 1] = [lastSt.lat, lastSt.lon];
       leg.line = { id: line.id || leg.lineId, name: line.name || leg.lineId, color: line.color || '#64748b' };
       leg.name = leg.line.name; leg.color = leg.line.color; leg.mode = 'metro';
       leg.fromStation = leg.stations[0]; leg.toStation = leg.stations[leg.stations.length - 1];
