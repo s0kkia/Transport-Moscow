@@ -3,7 +3,7 @@
 .source "UpdateManager.java"
 
 # interfaces
-.implements Landroid/content/DialogInterface$OnClickListener;
+.implements Landroid/content/DialogInterface$OnCancelListener;
 
 
 # annotations
@@ -30,7 +30,7 @@
         }
     .end annotation
 
-    .line 577
+    .line 735
     iput-object p1, p0, Lru/freedgi/moscow/transit/UpdateManager$8;->val$activity:Landroid/app/Activity;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
@@ -40,21 +40,21 @@
 
 
 # virtual methods
-.method public onClick(Landroid/content/DialogInterface;I)V
-    .registers 3
+.method public onCancel(Landroid/content/DialogInterface;)V
+    .registers 2
 
-    .line 579
+    .line 737
     const/4 p1, 0x0
 
     # setter for: Lru/freedgi/moscow/transit/UpdateManager;->permissionDialogShowing:Z
-    invoke-static {p1}, Lru/freedgi/moscow/transit/UpdateManager;->access$902(Z)Z
+    invoke-static {p1}, Lru/freedgi/moscow/transit/UpdateManager;->access$1302(Z)Z
 
-    .line 580
+    .line 738
     iget-object p1, p0, Lru/freedgi/moscow/transit/UpdateManager$8;->val$activity:Landroid/app/Activity;
 
     # invokes: Lru/freedgi/moscow/transit/UpdateManager;->clearPending(Landroid/app/Activity;)V
-    invoke-static {p1}, Lru/freedgi/moscow/transit/UpdateManager;->access$1000(Landroid/app/Activity;)V
+    invoke-static {p1}, Lru/freedgi/moscow/transit/UpdateManager;->access$1400(Landroid/app/Activity;)V
 
-    .line 581
+    .line 739
     return-void
 .end method

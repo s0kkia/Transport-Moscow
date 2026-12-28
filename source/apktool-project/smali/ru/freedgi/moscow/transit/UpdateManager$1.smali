@@ -30,7 +30,7 @@
         }
     .end annotation
 
-    .line 69
+    .line 76
     iput-object p1, p0, Lru/freedgi/moscow/transit/UpdateManager$1;->val$activity:Landroid/app/Activity;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
@@ -43,11 +43,11 @@
 .method public run()V
     .registers 2
 
-    .line 71
+    .line 78
     iget-object v0, p0, Lru/freedgi/moscow/transit/UpdateManager$1;->val$activity:Landroid/app/Activity;
 
     invoke-static {v0}, Lru/freedgi/moscow/transit/UpdateManager;->onResume(Landroid/app/Activity;)V
 
-    .line 72
+    .line 79
     return-void
 .end method

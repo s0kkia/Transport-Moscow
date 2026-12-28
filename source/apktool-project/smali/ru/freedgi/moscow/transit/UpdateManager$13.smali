@@ -3,12 +3,12 @@
 .source "UpdateManager.java"
 
 # interfaces
-.implements Ljava/lang/Runnable;
+.implements Landroid/view/View$OnClickListener;
 
 
 # annotations
 .annotation system Ldalvik/annotation/EnclosingMethod;
-    value = Lru/freedgi/moscow/transit/UpdateManager;->toastUi(Landroid/app/Activity;Ljava/lang/String;)V
+    value = Lru/freedgi/moscow/transit/UpdateManager;->attachMenu(Landroid/app/Activity;Landroid/widget/LinearLayout;)V
 .end annotation
 
 .annotation system Ldalvik/annotation/InnerClass;
@@ -20,22 +20,18 @@
 # instance fields
 .field final synthetic val$activity:Landroid/app/Activity;
 
-.field final synthetic val$text:Ljava/lang/String;
-
 
 # direct methods
-.method constructor <init>(Landroid/app/Activity;Ljava/lang/String;)V
-    .registers 3
+.method constructor <init>(Landroid/app/Activity;)V
+    .registers 2
     .annotation system Ldalvik/annotation/Signature;
         value = {
             "()V"
         }
     .end annotation
 
-    .line 693
+    .line 798
     iput-object p1, p0, Lru/freedgi/moscow/transit/UpdateManager$13;->val$activity:Landroid/app/Activity;
-
-    iput-object p2, p0, Lru/freedgi/moscow/transit/UpdateManager$13;->val$text:Ljava/lang/String;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
@@ -44,22 +40,16 @@
 
 
 # virtual methods
-.method public run()V
-    .registers 4
+.method public onClick(Landroid/view/View;)V
+    .registers 3
 
-    .line 695
-    iget-object v0, p0, Lru/freedgi/moscow/transit/UpdateManager$13;->val$activity:Landroid/app/Activity;
+    .line 800
+    iget-object p1, p0, Lru/freedgi/moscow/transit/UpdateManager$13;->val$activity:Landroid/app/Activity;
 
-    iget-object v1, p0, Lru/freedgi/moscow/transit/UpdateManager$13;->val$text:Ljava/lang/String;
+    const/4 v0, 0x0
 
-    const/4 v2, 0x0
+    invoke-static {p1, v0}, Lru/freedgi/moscow/transit/UpdateManager;->checkForUpdates(Landroid/app/Activity;Z)V
 
-    invoke-static {v0, v1, v2}, Landroid/widget/Toast;->makeText(Landroid/content/Context;Ljava/lang/CharSequence;I)Landroid/widget/Toast;
-
-    move-result-object v0
-
-    invoke-virtual {v0}, Landroid/widget/Toast;->show()V
-
-    .line 696
+    .line 801
     return-void
 .end method

@@ -34,7 +34,7 @@
         }
     .end annotation
 
-    .line 122
+    .line 129
     iput-object p1, p0, Lru/freedgi/moscow/transit/UpdateManager$4;->val$activity:Landroid/app/Activity;
 
     iput-boolean p2, p0, Lru/freedgi/moscow/transit/UpdateManager$4;->val$manual:Z
@@ -51,13 +51,13 @@
 .method public run()V
     .registers 6
 
-    .line 124
+    .line 131
     nop
 
-    .line 125
+    .line 132
     nop
 
-    .line 127
+    .line 134
     const/4 v0, 0x0
 
     :try_start_3
@@ -90,7 +90,7 @@
     :try_end_1e
     .catch Ljava/lang/Exception; {:try_start_3 .. :try_end_1e} :catch_22
 
-    .line 133
+    .line 140
     move-object v4, v1
 
     move-object v1, v0
@@ -99,16 +99,16 @@
 
     goto :goto_3a
 
-    .line 128
+    .line 135
     :catch_22
     move-exception v1
 
-    .line 129
+    .line 136
     invoke-virtual {v1}, Ljava/lang/Exception;->getMessage()Ljava/lang/String;
 
     move-result-object v2
 
-    .line 130
+    .line 137
     if-eqz v2, :cond_32
 
     invoke-virtual {v2}, Ljava/lang/String;->length()I
@@ -124,7 +124,7 @@
 
     goto :goto_3a
 
-    .line 131
+    .line 138
     :cond_32
     :goto_32
     invoke-virtual {v1}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
@@ -135,14 +135,14 @@
 
     move-result-object v1
 
-    .line 134
+    .line 141
     :goto_3a
     nop
 
-    .line 135
+    .line 142
     nop
 
-    .line 136
+    .line 143
     iget-object v2, p0, Lru/freedgi/moscow/transit/UpdateManager$4;->val$activity:Landroid/app/Activity;
 
     new-instance v3, Lru/freedgi/moscow/transit/UpdateManager$4$1;
@@ -151,6 +151,6 @@
 
     invoke-virtual {v2, v3}, Landroid/app/Activity;->runOnUiThread(Ljava/lang/Runnable;)V
 
-    .line 183
+    .line 190
     return-void
 .end method

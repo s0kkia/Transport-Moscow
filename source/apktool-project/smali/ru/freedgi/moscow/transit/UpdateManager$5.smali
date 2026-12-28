@@ -36,7 +36,7 @@
         }
     .end annotation
 
-    .line 270
+    .line 277
     iput-object p1, p0, Lru/freedgi/moscow/transit/UpdateManager$5;->val$activity:Landroid/app/Activity;
 
     iput-object p2, p0, Lru/freedgi/moscow/transit/UpdateManager$5;->val$url:Ljava/lang/String;
@@ -55,7 +55,7 @@
 .method public onClick(Landroid/content/DialogInterface;I)V
     .registers 5
 
-    .line 272
+    .line 279
     iget-object p1, p0, Lru/freedgi/moscow/transit/UpdateManager$5;->val$activity:Landroid/app/Activity;
 
     iget-object p2, p0, Lru/freedgi/moscow/transit/UpdateManager$5;->val$url:Ljava/lang/String;
@@ -67,6 +67,6 @@
     # invokes: Lru/freedgi/moscow/transit/UpdateManager;->startDownload(Landroid/app/Activity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
     invoke-static {p1, p2, v0, v1}, Lru/freedgi/moscow/transit/UpdateManager;->access$800(Landroid/app/Activity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
 
-    .line 273
+    .line 280
     return-void
 .end method

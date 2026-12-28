@@ -3,15 +3,18 @@ package ru.freedgi.moscow.transit;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.DownloadManager;
+import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.res.AssetFileDescriptor;
 import android.database.Cursor;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.content.pm.PackageInstaller;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
@@ -30,6 +33,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.security.MessageDigest;
@@ -38,7 +42,7 @@ import java.util.Locale;
 public final class UpdateManager {
 
     public static final String VERSION_NAME = "4.5";
-    public static final int VERSION_CODE = 45;
+    public static final int VERSION_CODE = 46;
     public static final String AUTHOR = "Павлов Роман";
 
     private static final String MANIFEST_URL =
@@ -46,6 +50,8 @@ public final class UpdateManager {
     private static final String APK_MIME = "application/vnd.android.package-archive";
     private static final String APK_URL_PREFIX =
             "https://github.com/s0kkia/Transport-Moscow/releases/download/";
+    static final String INSTALL_STATUS_ACTION =
+            "ru.freedgi.moscow.transit.action.INSTALL_STATUS";
     private static final String PREFS = "transit_update";
     private static final String KEY_LAST_CHECK = "last_check";
     private static final String KEY_PENDING_URL = "pending_url";
@@ -59,6 +65,7 @@ public final class UpdateManager {
     private static boolean checking = false;
     private static boolean permissionDialogShowing = false;
     private static UpdateReceiver activeReceiver = null;
+    private static volatile boolean installInProgress = false;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     private UpdateManager() {
@@ -445,76 +452,221 @@ public final class UpdateManager {
         }
     }
 
-    private static void finishDownload(Activity activity, long id) {
+    private static void finishDownload(final Activity activity, final long id) {
+        if (installInProgress) {
+            toastUi(activity, "Установка обновления уже идёт…");
+            return;
+        }
+        installInProgress = true;
         SharedPreferences sp = activity.getSharedPreferences(PREFS, 0);
         String expected = sp.getString(KEY_DOWNLOAD_SHA, "");
-        DownloadManager dm = (DownloadManager) activity
+        final DownloadManager dm = (DownloadManager) activity
                 .getSystemService(Context.DOWNLOAD_SERVICE);
         if (dm == null) {
+            installInProgress = false;
             clearDownload(activity);
             return;
         }
-        Uri uri = dm.getUriForDownloadedFile(id);
+        final Uri uri = dm.getUriForDownloadedFile(id);
         if (uri == null || !isValidSha(expected)) {
+            installInProgress = false;
             clearDownload(activity);
             toast(activity, "Не удалось получить файл обновления. Попробуйте ещё раз.");
             return;
         }
-        String actual = sha256(activity, uri);
-        if (actual == null || !actual.equalsIgnoreCase(expected)) {
-            try {
-                dm.remove(id);
-            } catch (Exception ignored) {
-            }
+        final Context context = activity.getApplicationContext();
+        final String sha = expected;
+        final long size = downloadSize(dm, id, context, uri);
+        if (size <= 0L) {
+            installInProgress = false;
             clearDownload(activity);
-            toast(activity, "Файл обновления повреждён. Попробуйте ещё раз.");
+            toast(activity, "Не удалось определить размер обновления. Попробуйте ещё раз.");
             return;
         }
-        clearDownload(activity);
-        Intent install = new Intent(Intent.ACTION_VIEW);
-        install.setDataAndType(uri, APK_MIME);
-        install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
-                | Intent.FLAG_ACTIVITY_NEW_TASK);
+        Thread worker = new Thread(new Runnable() {
+            public void run() {
+                String error = startInstallSession(context, uri, sha, size);
+                if (error != null) {
+                    installInProgress = false;
+                    clearDownload(activity);
+                    toastUi(activity, error);
+                    return;
+                }
+                try {
+                    dm.remove(id);
+                } catch (Exception ignored) {
+                }
+                clearDownload(activity);
+            }
+        }, "metro-update-install");
         try {
-            activity.startActivity(install);
-            toast(activity, "Обновление проверено. Подтвердите установку.");
+            worker.start();
         } catch (Exception e) {
-            toast(activity, "Откройте скачанный файл вручную в папке Загрузки.");
+            installInProgress = false;
+            clearDownload(activity);
+            toast(activity, "Не удалось запустить установку. Попробуйте ещё раз.");
         }
     }
 
-    private static String sha256(Context context, Uri uri) {
-        InputStream in = null;
+    private static long downloadSize(DownloadManager dm, long id, Context context, Uri uri) {
+        Cursor c = null;
         try {
-            in = context.getContentResolver().openInputStream(uri);
+            c = dm.query(new DownloadManager.Query().setFilterById(id));
+            if (c != null && c.moveToFirst()) {
+                int idx = c.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES);
+                if (idx >= 0) {
+                    long size = c.getLong(idx);
+                    if (size > 0L) {
+                        return size;
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (c != null) {
+                c.close();
+            }
+        }
+        AssetFileDescriptor fd = null;
+        try {
+            fd = context.getContentResolver().openAssetFileDescriptor(uri, "r");
+            return fd != null ? fd.getLength() : -1L;
+        } catch (Exception e) {
+            return -1L;
+        } finally {
+            if (fd != null) {
+                try {
+                    fd.close();
+                } catch (Exception ignored) {
+                }
+            }
+        }
+    }
+
+    private static String startInstallSession(Context context, Uri uri, String expected,
+                                              long size) {
+        PackageInstaller installer = context.getPackageManager().getPackageInstaller();
+        if (installer == null) {
+            return "Служба установки недоступна";
+        }
+        PackageInstaller.Session session = null;
+        try {
+            PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(
+                    PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+            params.setSize(size);
+            int sessionId = installer.createSession(params);
+            session = installer.openSession(sessionId);
+            InputStream in = context.getContentResolver().openInputStream(uri);
             if (in == null) {
-                return null;
+                abandonQuietly(session);
+                session = null;
+                return "Не удалось открыть файл обновления. Попробуйте ещё раз.";
             }
             MessageDigest md = MessageDigest.getInstance("SHA-256");
-            byte[] buf = new byte[8192];
+            byte[] buf = new byte[65536];
             int n;
-            while ((n = in.read(buf)) != -1) {
-                md.update(buf, 0, n);
-            }
-            byte[] digest = md.digest();
-            StringBuilder sb = new StringBuilder(digest.length * 2);
-            for (int i = 0; i < digest.length; i++) {
-                int b = digest[i] & 0xff;
-                if (b < 16) {
-                    sb.append('0');
+            long total = 0L;
+            try {
+                OutputStream out = session.openWrite("base.apk", 0, size);
+                try {
+                    while ((n = in.read(buf)) != -1) {
+                        if (n > 0) {
+                            out.write(buf, 0, n);
+                            md.update(buf, 0, n);
+                            total += n;
+                        }
+                    }
+                    session.fsync(out);
+                } finally {
+                    out.close();
                 }
-                sb.append(Integer.toHexString(b));
-            }
-            return sb.toString();
-        } catch (Exception e) {
-            return null;
-        } finally {
-            if (in != null) {
+            } finally {
                 try {
                     in.close();
                 } catch (Exception ignored) {
                 }
             }
+            String actual = hex(md.digest());
+            if (total != size || !expected.equalsIgnoreCase(actual)) {
+                abandonQuietly(session);
+                session = null;
+                return "Файл обновления повреждён. Попробуйте ещё раз.";
+            }
+            Intent result = new Intent(context, InstallResultReceiver.class)
+                    .setAction(INSTALL_STATUS_ACTION);
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+            if (Build.VERSION.SDK_INT >= 31) {
+                flags |= PendingIntent.FLAG_MUTABLE;
+            }
+            PendingIntent pending = PendingIntent.getBroadcast(context, 0, result, flags);
+            session.commit(pending.getIntentSender());
+            return null;
+        } catch (Exception e) {
+            if (session != null) {
+                abandonQuietly(session);
+            }
+            String message = e.getMessage();
+            return "Не удалось запустить установку"
+                    + (message != null && message.length() > 0 ? ": " + message : "");
+        } finally {
+            if (session != null) {
+                try {
+                    session.close();
+                } catch (Exception ignored) {
+                }
+            }
+        }
+    }
+
+    private static void abandonQuietly(PackageInstaller.Session session) {
+        try {
+            session.abandon();
+        } catch (Exception ignored) {
+        }
+    }
+
+    private static String hex(byte[] digest) {
+        StringBuilder sb = new StringBuilder(digest.length * 2);
+        for (int i = 0; i < digest.length; i++) {
+            int b = digest[i] & 0xff;
+            if (b < 16) {
+                sb.append('0');
+            }
+            sb.append(Integer.toHexString(b));
+        }
+        return sb.toString();
+    }
+
+    static void handleInstallResult(Context context, Intent intent) {
+        if (intent == null) {
+            return;
+        }
+        int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS,
+                PackageInstaller.STATUS_FAILURE);
+        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            installInProgress = false;
+            Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
+            if (confirm == null) {
+                toast(context, "Не удалось открыть установщик. Попробуйте ещё раз.");
+                return;
+            }
+            confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try {
+                context.startActivity(confirm);
+            } catch (Exception e) {
+                toast(context, "Не удалось открыть установщик. Попробуйте ещё раз.");
+            }
+            return;
+        }
+        installInProgress = false;
+        if (status == PackageInstaller.STATUS_SUCCESS) {
+            toast(context, "Обновление установлено");
+        } else if (status == PackageInstaller.STATUS_FAILURE_ABORTED) {
+            toast(context, "Установка отменена");
+        } else {
+            String message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
+            toast(context, "Не удалось установить обновление"
+                    + (message != null && message.length() > 0 ? ": " + message : ""));
         }
     }
 

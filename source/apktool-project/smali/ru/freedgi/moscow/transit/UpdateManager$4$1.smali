@@ -34,7 +34,7 @@
         }
     .end annotation
 
-    .line 136
+    .line 143
     iput-object p1, p0, Lru/freedgi/moscow/transit/UpdateManager$4$1;->this$0:Lru/freedgi/moscow/transit/UpdateManager$4;
 
     iput-object p2, p0, Lru/freedgi/moscow/transit/UpdateManager$4$1;->val$obj:Lorg/json/JSONObject;
@@ -51,7 +51,7 @@
 .method public run()V
     .registers 8
 
-    .line 138
+    .line 145
     # getter for: Lru/freedgi/moscow/transit/UpdateManager;->CHECK_LOCK:Ljava/lang/Object;
     invoke-static {}, Lru/freedgi/moscow/transit/UpdateManager;->access$100()Ljava/lang/Object;
 
@@ -59,19 +59,19 @@
 
     monitor-enter v0
 
-    .line 139
+    .line 146
     const/4 v1, 0x0
 
     :try_start_6
     # setter for: Lru/freedgi/moscow/transit/UpdateManager;->checking:Z
     invoke-static {v1}, Lru/freedgi/moscow/transit/UpdateManager;->access$202(Z)Z
 
-    .line 140
+    .line 147
     monitor-exit v0
     :try_end_a
     .catchall {:try_start_6 .. :try_end_a} :catchall_107
 
-    .line 141
+    .line 148
     iget-object v0, p0, Lru/freedgi/moscow/transit/UpdateManager$4$1;->this$0:Lru/freedgi/moscow/transit/UpdateManager$4;
 
     iget-object v0, v0, Lru/freedgi/moscow/transit/UpdateManager$4;->val$activity:Landroid/app/Activity;
@@ -82,23 +82,23 @@
 
     if-eqz v0, :cond_15
 
-    .line 142
+    .line 149
     return-void
 
-    .line 144
+    .line 151
     :cond_15
     iget-object v0, p0, Lru/freedgi/moscow/transit/UpdateManager$4$1;->val$obj:Lorg/json/JSONObject;
 
     if-nez v0, :cond_3c
 
-    .line 145
+    .line 152
     iget-object v0, p0, Lru/freedgi/moscow/transit/UpdateManager$4$1;->this$0:Lru/freedgi/moscow/transit/UpdateManager$4;
 
     iget-boolean v0, v0, Lru/freedgi/moscow/transit/UpdateManager$4;->val$manual:Z
 
     if-eqz v0, :cond_3b
 
-    .line 146
+    .line 153
     iget-object v0, p0, Lru/freedgi/moscow/transit/UpdateManager$4$1;->this$0:Lru/freedgi/moscow/transit/UpdateManager$4;
 
     iget-object v0, v0, Lru/freedgi/moscow/transit/UpdateManager$4;->val$activity:Landroid/app/Activity;
@@ -126,11 +126,11 @@
     # invokes: Lru/freedgi/moscow/transit/UpdateManager;->toast(Landroid/content/Context;Ljava/lang/String;)V
     invoke-static {v0, v1}, Lru/freedgi/moscow/transit/UpdateManager;->access$300(Landroid/content/Context;Ljava/lang/String;)V
 
-    .line 148
+    .line 155
     :cond_3b
     return-void
 
-    .line 151
+    .line 158
     :cond_3c
     :try_start_3c
     iget-object v0, p0, Lru/freedgi/moscow/transit/UpdateManager$4$1;->val$obj:Lorg/json/JSONObject;
@@ -141,7 +141,7 @@
 
     move-result v0
 
-    .line 152
+    .line 159
     iget-object v1, p0, Lru/freedgi/moscow/transit/UpdateManager$4$1;->val$obj:Lorg/json/JSONObject;
 
     const-string v2, "versionName"
@@ -152,17 +152,17 @@
 
     const-string v5, ""
 
-    .line 153
+    .line 160
     invoke-virtual {v3, v4, v5}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object v3
 
-    .line 152
+    .line 159
     invoke-virtual {v1, v2, v3}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object v1
 
-    .line 154
+    .line 161
     iget-object v2, p0, Lru/freedgi/moscow/transit/UpdateManager$4$1;->val$obj:Lorg/json/JSONObject;
 
     const-string v3, "url"
@@ -173,7 +173,7 @@
 
     move-result-object v2
 
-    .line 155
+    .line 162
     iget-object v3, p0, Lru/freedgi/moscow/transit/UpdateManager$4$1;->val$obj:Lorg/json/JSONObject;
 
     const-string v4, "sha256"
@@ -184,7 +184,7 @@
 
     move-result-object v3
 
-    .line 156
+    .line 163
     iget-object v4, p0, Lru/freedgi/moscow/transit/UpdateManager$4$1;->val$obj:Lorg/json/JSONObject;
 
     const-string v5, "changelog"
@@ -195,7 +195,7 @@
 
     move-result-object v4
 
-    .line 157
+    .line 164
     iget-object v5, p0, Lru/freedgi/moscow/transit/UpdateManager$4$1;->this$0:Lru/freedgi/moscow/transit/UpdateManager$4;
 
     iget-object v5, v5, Lru/freedgi/moscow/transit/UpdateManager$4;->val$activity:Landroid/app/Activity;
@@ -205,10 +205,10 @@
 
     move-result v5
 
-    .line 158
+    .line 165
     if-le v0, v5, :cond_d1
 
-    .line 159
+    .line 166
     # invokes: Lru/freedgi/moscow/transit/UpdateManager;->isAllowedUrl(Ljava/lang/String;)Z
     invoke-static {v2}, Lru/freedgi/moscow/transit/UpdateManager;->access$500(Ljava/lang/String;)Z
 
@@ -225,7 +225,7 @@
 
     goto :goto_c1
 
-    .line 166
+    .line 173
     :cond_8b
     iget-object v0, p0, Lru/freedgi/moscow/transit/UpdateManager$4$1;->this$0:Lru/freedgi/moscow/transit/UpdateManager$4;
 
@@ -233,7 +233,7 @@
 
     if-eqz v0, :cond_99
 
-    .line 167
+    .line 174
     iget-object v0, p0, Lru/freedgi/moscow/transit/UpdateManager$4$1;->this$0:Lru/freedgi/moscow/transit/UpdateManager$4;
 
     iget-object v0, v0, Lru/freedgi/moscow/transit/UpdateManager$4;->val$activity:Landroid/app/Activity;
@@ -243,7 +243,7 @@
 
     goto :goto_e0
 
-    .line 169
+    .line 176
     :cond_99
     iget-object v0, p0, Lru/freedgi/moscow/transit/UpdateManager$4$1;->this$0:Lru/freedgi/moscow/transit/UpdateManager$4;
 
@@ -276,7 +276,7 @@
     # invokes: Lru/freedgi/moscow/transit/UpdateManager;->toast(Landroid/content/Context;Ljava/lang/String;)V
     invoke-static {v0, v4}, Lru/freedgi/moscow/transit/UpdateManager;->access$300(Landroid/content/Context;Ljava/lang/String;)V
 
-    .line 171
+    .line 178
     iget-object v0, p0, Lru/freedgi/moscow/transit/UpdateManager$4$1;->this$0:Lru/freedgi/moscow/transit/UpdateManager$4;
 
     iget-object v0, v0, Lru/freedgi/moscow/transit/UpdateManager$4;->val$activity:Landroid/app/Activity;
@@ -286,7 +286,7 @@
 
     goto :goto_e0
 
-    .line 160
+    .line 167
     :cond_c1
     :goto_c1
     iget-object v0, p0, Lru/freedgi/moscow/transit/UpdateManager$4$1;->this$0:Lru/freedgi/moscow/transit/UpdateManager$4;
@@ -295,7 +295,7 @@
 
     if-eqz v0, :cond_d0
 
-    .line 161
+    .line 168
     iget-object v0, p0, Lru/freedgi/moscow/transit/UpdateManager$4$1;->this$0:Lru/freedgi/moscow/transit/UpdateManager$4;
 
     iget-object v0, v0, Lru/freedgi/moscow/transit/UpdateManager$4;->val$activity:Landroid/app/Activity;
@@ -305,11 +305,11 @@
     # invokes: Lru/freedgi/moscow/transit/UpdateManager;->toast(Landroid/content/Context;Ljava/lang/String;)V
     invoke-static {v0, v1}, Lru/freedgi/moscow/transit/UpdateManager;->access$300(Landroid/content/Context;Ljava/lang/String;)V
 
-    .line 164
+    .line 171
     :cond_d0
     return-void
 
-    .line 173
+    .line 180
     :cond_d1
     iget-object v0, p0, Lru/freedgi/moscow/transit/UpdateManager$4$1;->this$0:Lru/freedgi/moscow/transit/UpdateManager$4;
 
@@ -317,7 +317,7 @@
 
     if-eqz v0, :cond_e0
 
-    .line 174
+    .line 181
     iget-object v0, p0, Lru/freedgi/moscow/transit/UpdateManager$4$1;->this$0:Lru/freedgi/moscow/transit/UpdateManager$4;
 
     iget-object v0, v0, Lru/freedgi/moscow/transit/UpdateManager$4;->val$activity:Landroid/app/Activity;
@@ -329,23 +329,23 @@
     :try_end_e0
     .catch Ljava/lang/Exception; {:try_start_3c .. :try_end_e0} :catch_e1
 
-    .line 180
+    .line 187
     :cond_e0
     :goto_e0
     goto :goto_106
 
-    .line 176
+    .line 183
     :catch_e1
     move-exception v0
 
-    .line 177
+    .line 184
     iget-object v1, p0, Lru/freedgi/moscow/transit/UpdateManager$4$1;->this$0:Lru/freedgi/moscow/transit/UpdateManager$4;
 
     iget-boolean v1, v1, Lru/freedgi/moscow/transit/UpdateManager$4;->val$manual:Z
 
     if-eqz v1, :cond_106
 
-    .line 178
+    .line 185
     iget-object v1, p0, Lru/freedgi/moscow/transit/UpdateManager$4$1;->this$0:Lru/freedgi/moscow/transit/UpdateManager$4;
 
     iget-object v1, v1, Lru/freedgi/moscow/transit/UpdateManager$4;->val$activity:Landroid/app/Activity;
@@ -375,12 +375,12 @@
     # invokes: Lru/freedgi/moscow/transit/UpdateManager;->toast(Landroid/content/Context;Ljava/lang/String;)V
     invoke-static {v1, v0}, Lru/freedgi/moscow/transit/UpdateManager;->access$300(Landroid/content/Context;Ljava/lang/String;)V
 
-    .line 181
+    .line 188
     :cond_106
     :goto_106
     return-void
 
-    .line 140
+    .line 147
     :catchall_107
     move-exception v1
 

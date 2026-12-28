@@ -1,5 +1,5 @@
 const APP_VERSION_NAME = '4.5';
-const APP_VERSION_CODE = 45;
+const APP_VERSION_CODE = 46;
 const UPDATE_MANIFEST = 'https://raw.githubusercontent.com/s0kkia/Transport-Moscow/main/version.json';
 const UPDATE_PAGE = 'https://github.com/s0kkia/Transport-Moscow';
 const STOPS_URL = 'data/stops.json';

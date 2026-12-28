@@ -30,7 +30,7 @@
         }
     .end annotation
 
-    .line 100
+    .line 107
     iput-object p1, p0, Lru/freedgi/moscow/transit/UpdateManager$3;->val$activity:Landroid/app/Activity;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
@@ -43,7 +43,7 @@
 .method public run()V
     .registers 3
 
-    .line 102
+    .line 109
     iget-object v0, p0, Lru/freedgi/moscow/transit/UpdateManager$3;->val$activity:Landroid/app/Activity;
 
     invoke-virtual {v0}, Landroid/app/Activity;->isFinishing()Z
@@ -52,14 +52,14 @@
 
     if-nez v0, :cond_e
 
-    .line 103
+    .line 110
     iget-object v0, p0, Lru/freedgi/moscow/transit/UpdateManager$3;->val$activity:Landroid/app/Activity;
 
     const/4 v1, 0x1
 
     invoke-static {v0, v1}, Lru/freedgi/moscow/transit/UpdateManager;->checkForUpdates(Landroid/app/Activity;Z)V
 
-    .line 105
+    .line 112
     :cond_e
     return-void
 .end method
